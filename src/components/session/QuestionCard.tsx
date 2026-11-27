@@ -57,6 +57,7 @@ export function QuestionCard({
   saved,
   onAnswer,
   onNext,
+  onReread,
 }: {
   step: QuestionStep
   /** z. B. Kachel-Titel, unten auf der Karte */
@@ -68,6 +69,8 @@ export function QuestionCard({
   saved?: QuestionSnapshot
   onAnswer: (correct: boolean, snapshot: QuestionSnapshot) => void
   onNext: () => void
+  /** nach dem Antworten: die Seite öffnen, auf der der Inhalt steht (nicht in Prüfungen) */
+  onReread?: () => void
 }) {
   // Antworten einmal pro Anzeige mischen
   const [order] = useState(
@@ -374,14 +377,21 @@ export function QuestionCard({
         )}
 
         <div ref={actionsRef} className="q-actions">
-          <button
-            type="button"
-            className="q-btn q-btn--light"
-            disabled={result !== null || (step.type === 'recall' && revealed)}
-            onClick={giveUp}
-          >
-            Weiß ich nicht
-          </button>
+          {result && onReread && !exam ? (
+            <button type="button" className="q-btn q-btn--light q-btn--reread" onClick={onReread}>
+              <Icon name="book" size={18} />
+              Nachlesen
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="q-btn q-btn--light"
+              disabled={result !== null || (step.type === 'recall' && revealed)}
+              onClick={giveUp}
+            >
+              Weiß ich nicht
+            </button>
+          )}
           {step.type === 'order' && !result ? (
             <button type="button" className="q-btn q-btn--next" disabled={!orderDone} onClick={checkOrder}>
               Prüfen

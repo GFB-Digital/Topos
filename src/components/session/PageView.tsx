@@ -39,6 +39,31 @@ function Figure({ image }: { image: ImageRef }) {
   )
 }
 
+/** Inhalt einer Leseseite im normalen Modus (auch beim Nachlesen aus einer Frage) */
+export function PageArticle({ step }: { step: TextStep }) {
+  return (
+    <article className="reading-text">
+      {step.title && <h2 className="reading-title">{step.title}</h2>}
+      {pageBlocks(step.text).map((block, i) => (
+        <div key={i}>
+          {block.kind === 'code' ? (
+            // tabIndex: breite Blöcke lassen sich auch per Tastatur seitlich scrollen
+            <pre className="code-block" data-lang={block.lang || undefined} tabIndex={0}>
+              <code>{block.code}</code>
+            </pre>
+          ) : (
+            <p>
+              <InlineText text={block.text} />
+            </p>
+          )}
+          {/* Bild nach dem ersten Absatz */}
+          {i === 0 && step.image && <Figure image={step.image} />}
+        </div>
+      ))}
+    </article>
+  )
+}
+
 export function PageView({
   step,
   courseTitle,
@@ -110,25 +135,7 @@ export function PageView({
       <div className="lesson-content step-enter">
         <div className="session-card page-card">
           {head}
-          <article className="reading-text">
-            {step.title && <h2 className="reading-title">{step.title}</h2>}
-            {blocks.map((block, i) => (
-              <div key={i}>
-                {block.kind === 'code' ? (
-                  // tabIndex: breite Blöcke lassen sich auch per Tastatur seitlich scrollen
-                  <pre className="code-block" data-lang={block.lang || undefined} tabIndex={0}>
-                    <code>{block.code}</code>
-                  </pre>
-                ) : (
-                  <p>
-                    <InlineText text={block.text} />
-                  </p>
-                )}
-                {/* Bild nach dem ersten Absatz */}
-                {i === 0 && step.image && <Figure image={step.image} />}
-              </div>
-            ))}
-          </article>
+          <PageArticle step={step} />
         </div>
       </div>
       <LessonFooter>

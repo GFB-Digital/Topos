@@ -878,6 +878,20 @@
   text-align: center;
 }
 
+/* Nachlesen: Seitenpfeile links und rechts der Seitenzahl */
+.reread-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: var(--tap);
+}
+
+.reread-pager .icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
 .page-head .segmented {
   margin-top: 0.75rem;
 }
@@ -1339,6 +1353,14 @@
   background: rgb(255 255 255 / 0.2);
   color: rgb(255 255 255 / 0.55);
   cursor: default;
+}
+
+/* „Nachlesen“ statt „Weiß ich nicht“, sobald die Frage beantwortet ist */
+.q-btn--reread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
 }
 
 .q-btn--next {

@@ -4,11 +4,12 @@ import { Icon } from '../components/Icon.tsx'
 import { LessonFooter } from '../components/lesson/LessonFooter.tsx'
 import { PageView } from '../components/session/PageView.tsx'
 import { QuestionCard, type QuestionSnapshot } from '../components/session/QuestionCard.tsx'
+import { RereadView } from '../components/session/RereadView.tsx'
 import { RevealCard } from '../components/session/RevealCard.tsx'
 import { SessionProgress } from '../components/session/SessionProgress.tsx'
 import { IconButton } from '../components/TopBar.tsx'
 import { courseColor } from '../lib/colors.ts'
-import { cardKey, guessChance, nextTile, tileQuestions, tileStatus } from '../lib/model.ts'
+import { cardKey, guessChance, nextTile, sourcePage, tilePages, tileQuestions, tileStatus } from '../lib/model.ts'
 import type { Navigation } from '../lib/navigation.ts'
 import {
   advance,
@@ -134,6 +135,18 @@ export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigatio
   /** Richtung des letzten Wechsels (für die Einblende-Bewegung) */
   const [direction, setDirection] = useState<'next' | 'back' | 'forward'>('next')
 
+  const item = session.items[session.index]
+  const itemCourse = item ? app.courses.find((c) => c.id === item.courseId) : undefined
+  const itemTile = itemCourse?.tiles.find((t) => t.id === item?.tileId)
+
+  /** „Nachlesen“ offen: zu welchem Schritt der Sitzung und welche Seite der Kachel */
+  const [reread, setReread] = useState<{ index: number; page: number } | null>(null)
+  const rereading = reread !== null && reread.index === session.index
+  const closeReread = () => {
+    setReread(null)
+    window.scrollTo(0, 0)
+  }
+
   const goNext = () => {
     tick()
     setDirection('next')
@@ -156,16 +169,24 @@ export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigatio
     setDirection('forward')
     setSession((s) => advance(s))
   }
-  const swipe = useSwipe<HTMLElement>({ canBack: backAllowed, canForward: forwardAllowed, onBack: goBack, onForward: goForward })
+  // Beim Nachlesen blättert Wischen durch die Seiten der Kachel, nicht durch die Sitzung
+  const rereadPages = rereading && itemTile ? tilePages(itemTile).length : 0
+  const swipe = useSwipe<HTMLElement>(
+    rereading && reread
+      ? {
+          canBack: reread.page > 0,
+          canForward: reread.page < rereadPages - 1,
+          onBack: () => setReread({ ...reread, page: reread.page - 1 }),
+          onForward: () => setReread({ ...reread, page: reread.page + 1 }),
+        }
+      : { canBack: backAllowed, canForward: forwardAllowed, onBack: goBack, onForward: goForward },
+  )
 
   const requestClose = () => {
     if (session.furthest > 0 && !finished) setConfirmClose(true)
     else nav.back()
   }
 
-  const item = session.items[session.index]
-  const itemCourse = item ? app.courses.find((c) => c.id === item.courseId) : undefined
-  const itemTile = itemCourse?.tiles.find((t) => t.id === item?.tileId)
   const color = courseColor(itemCourse ?? (spec.kind === 'review' ? { id: 'leenli' } : spec.course))
 
   // Seitenzählung je Kachel („Seite 2 / 3“)
@@ -226,7 +247,16 @@ export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigatio
         ) : null
     } else {
       const found = lookupQuestion(app.courses, item)
-      content = found ? (
+      const page = sourcePage(itemTile, item.step)
+      content = !found ? null : rereading && reread ? (
+        <RereadView
+          courseTitle={itemCourse.title}
+          tile={itemTile}
+          page={reread.page}
+          onPage={(next) => setReread({ ...reread, page: next })}
+          onClose={closeReread}
+        />
+      ) : (
         <QuestionCard
           key={session.index}
           step={presentedStep(found.step, item)}
@@ -245,8 +275,16 @@ export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigatio
             setSession((s) => answer(s, found.key, correct, spec.kind !== 'exam'))
           }}
           onNext={goNext}
+          onReread={
+            spec.kind !== 'exam' && page !== undefined
+              ? () => {
+                  setReread({ index: session.index, page })
+                  window.scrollTo(0, 0)
+                }
+              : undefined
+          }
         />
-      ) : null
+      )
     }
   }
 
@@ -262,9 +300,12 @@ export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigatio
       <header className="topbar lesson-topbar">
         <div className="topbar-inner">
           <IconButton icon="close" label="Sitzung schließen" onClick={requestClose} />
-          {browsable && !finished && (
-            <IconButton icon="back" label="Vorheriger Schritt" onClick={goBack} disabled={!backAllowed} />
-          )}
+          {browsable && !finished &&
+            (rereading ? (
+              <IconButton icon="back" label="Zurück zur Frage" onClick={closeReread} />
+            ) : (
+              <IconButton icon="back" label="Vorheriger Schritt" onClick={goBack} disabled={!backAllowed} />
+            ))}
           <SessionProgress
             items={session.items}
             index={session.index}

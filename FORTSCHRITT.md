@@ -3,7 +3,7 @@
 Hier steht, was schon erledigt ist, welche Entscheidungen getroffen wurden und was als Nächstes kommt.
 Wird nach jeder Phase aktualisiert. Den eigentlichen Auftrag beschreibt [PLAN.md](PLAN.md).
 
-**Stand:** 18.11.2026 – Phase D (Zurückblättern, Wiederholung kursweise mit Kursfarben) und Phase E (Fragen-Varianten, freies Abrufen) sind fertig, ebenso Phase F (Varianten für alle 139 Fragen der eingebauten Kurse) und Phase G (Varianten für alle 288 Fragen der Studienkurse in `kurse/`). Danach die Sprache aller Kurse überarbeitet (keine Gedankenstriche, keine Vorlesungsverweise, keine Silbentrennung). Als Nächstes: Studienkurse in der App neu importieren („Ersetzen“). Vorher, 16.11.2026: Code-Darstellung (Phase A) und eingebauter Kurs „Webdesign“ (Phase B) sind veröffentlicht (Commit `4068e75`). Danach aufgeteilt in zwei Kurse „Webdesign“ (HTML/CSS) und „World Wide Web“, dazu Phase C (Lernmodus-Ordner `C:\Users\PCUser\Webdesign`). Als Nächstes: Lernmodus beim nächsten Labor ausprobieren; JavaScript kommt später.
+**Stand:** 27.11.2026 – „Nachlesen“ aus beantworteten Fragen ist fertig. Als Nächstes: Studienkurse verschlüsselt in die App einbauen, freigeschaltet per Passwort (Plan folgt, Wunsch des Nutzers: Lösung A). Davor, 18.11.2026: Phase D (Zurückblättern, Wiederholung kursweise mit Kursfarben) und Phase E (Fragen-Varianten, freies Abrufen) sind fertig, ebenso Phase F (Varianten für alle 139 Fragen der eingebauten Kurse) und Phase G (Varianten für alle 288 Fragen der Studienkurse in `kurse/`). Danach die Sprache aller Kurse überarbeitet (keine Gedankenstriche, keine Vorlesungsverweise, keine Silbentrennung). Als Nächstes: Studienkurse in der App neu importieren („Ersetzen“). Vorher, 16.11.2026: Code-Darstellung (Phase A) und eingebauter Kurs „Webdesign“ (Phase B) sind veröffentlicht (Commit `4068e75`). Danach aufgeteilt in zwei Kurse „Webdesign“ (HTML/CSS) und „World Wide Web“, dazu Phase C (Lernmodus-Ordner `C:\Users\PCUser\Webdesign`). Als Nächstes: Lernmodus beim nächsten Labor ausprobieren; JavaScript kommt später.
 
 ## Erledigt
 
@@ -242,6 +242,15 @@ Wunsch des Nutzers: Die vielen Gedankenstriche und Verweise wie „laut Vorlesun
 - **Für die Zukunft:** Regeln in der Claude-Vorlage (README per Skript aktualisiert), in [CLAUDE.md](CLAUDE.md) und in `kurse/LIESMICH.md`; [builtin.test.ts](src/lib/builtin.test.ts) prüft die eingebauten Kurse auf Gedankenstriche und Verweise.
 - **Geprüft:** `npm test` 184 Tests, `npm run build` fehlerfrei, alle drei Studienkurse mit `bauen.mjs` ohne Fehler gebaut; ein Suchskript über alle sichtbaren Kurstexte findet nur noch die zwei erlaubten Hinweise. Im Browser nicht eigens angesehen.
 
+### Nachlesen aus einer Frage (27.11.2026)
+Wunsch des Nutzers: Nach einer Frage in „Wissen stärken“ direkt die Seite lesen können, auf der der Inhalt steht.
+- **Knopf „Nachlesen“** mit Buch-Symbol links neben „Weiter“. Er ersetzt nach dem Antworten das dann ausgegraute „Weiß ich nicht“. Gilt in Wiederholungsrunden und beim Lernen einer Kachel, auch beim Zurückblättern, aber nie in Prüfungen.
+- **Erst nach dem Antworten** (Empfehlung, vom Nutzer übernommen): Wer vorher nachliest, ruft nicht mehr aus dem Gedächtnis ab, und die Frage würde als gewusst zählen.
+- **Welche Seite:** Fragen stehen hinter der Seite, die ihren Inhalt erklärt. Geöffnet wird also die letzte Seite vor der Frage (`sourcePage`, `tilePages` in [model.ts](src/lib/model.ts)). Ein Test prüft, dass jede Frage der eingebauten Kurse eine Seite davor hat. Bei Varianten gilt dieselbe Seite.
+- **Ansicht:** [RereadView.tsx](src/components/session/RereadView.tsx) zeigt die Seite innerhalb der laufenden Runde (kein neuer Bildschirm, die Runde bleibt erhalten), immer im normalen Lesemodus. Pfeile neben „Seite x / y“, Wischen und ←/→ blättern durch die Seiten der Kachel. „Zurück zur Frage“, der Pfeil oben, Esc und Enter führen zurück. Die beantwortete Frage erscheint genauso wieder (gespeicherter `QuestionSnapshot`). Die Seitendarstellung ist als `PageArticle` aus [PageView.tsx](src/components/session/PageView.tsx) herausgezogen und wird von beiden genutzt.
+- **Geprüft:** `npm test` 189 Tests (5 neu in [reread.test.ts](src/lib/reread.test.ts)), `npm run build` fehlerfrei. Im Browser (Firefox, gebaute App, 390 px hell und 360 px dunkel): eine Kachel komplett gelernt, nach jeder Frage nachgelesen (Seite 1, 2, 3 passend), zurück zur Frage mit erhaltener Antwort; danach eine Wiederholungsrunde mit Nachlesen und Rückweg über den Pfeil oben. Vor dem Antworten gibt es keinen Knopf. Kein seitliches Scrollen, keine Konsolenfehler.
+- **Nicht geprüft:** echtes iPhone (Wischen beim Nachlesen).
+
 ## Entscheidungen und Abweichungen vom Plan
 - **Säulenhöhe (entschieden 13.11.2026):** zeigt, wie fest das Wissen sitzt, nicht den Umfang der Kachel und nicht den Tagesstand. Sie sinkt nur nach Fehlern. Folge: Ohne Lernstand ist die Welt flach.
 - **Sicherung ersetzt, sie mischt nicht:** Einspielen überschreibt Kurse, Lernstand und Einstellungen des Geräts (nach Rückfrage). Zwei Geräte lassen sich damit nicht zusammenführen – das wäre Synchronisierung, und die ist laut Plan nicht gewollt.
@@ -286,6 +295,7 @@ Wunsch des Nutzers: Die vielen Gedankenstriche und Verweise wie „laut Vorlesun
 - **Neue Styles** stehen in [learning.css](src/styles/learning.css), die Grundlagen weiter in global.css.
 
 ## Als Nächstes
+- **Studienkurse verschlüsselt einbauen** (Lösung A vom 27.11.2026): eigener Plan, vor dem Umsetzen mit dem Nutzer abstimmen
 - **Studienkurse neu importieren:** `kurse/fertig/abwl.json`, `konstruktion.json`, `fertigungstechnik.json` auf PC und iPhone über „Inhalte → Datei wählen“ laden und „Ersetzen“ wählen
 - **Varianten beobachten:** Bei „Wissen stärken“ prüfen, ob die Varianten fachlich passen; unpassende melden
 - **Neue Kacheln in eingebauten Kursen** bekommen gleich eine Variante je Frage (der Test verlangt das)

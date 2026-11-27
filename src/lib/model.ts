@@ -218,6 +218,23 @@ export function tileQuestions(tile: Tile): { step: QuestionStep; index: number }
   return tile.steps.flatMap((step, index) => (isQuestion(step) ? [{ step, index }] : []))
 }
 
+/** Stellen der Leseseiten einer Kachel (Nummern in `steps`) */
+export function tilePages(tile: Tile): number[] {
+  return tile.steps.flatMap((step, index) => (isQuestion(step) ? [] : [index]))
+}
+
+/**
+ * Seite zum Nachlesen einer Frage: Fragen stehen hinter der Seite, die ihren
+ * Inhalt erklärt, also die letzte Seite davor (sonst die erste der Kachel).
+ * Ergebnis ist die Stelle in `tilePages(tile)`; undefined, wenn die Kachel keine Seite hat.
+ */
+export function sourcePage(tile: Tile, questionStep: number): number | undefined {
+  const pages = tilePages(tile)
+  if (pages.length === 0) return undefined
+  const before = pages.filter((index) => index < questionStep).length
+  return Math.max(0, before - 1)
+}
+
 export function tileStats(tile: Tile) {
   const questions = tile.steps.filter(isQuestion).length
   return { pages: tile.steps.length - questions, questions }
