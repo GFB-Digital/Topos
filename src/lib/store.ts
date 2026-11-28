@@ -4,14 +4,16 @@
 
 import { useSyncExternalStore } from 'react'
 import { SAMPLE_COURSE } from '../content/sample-course.ts'
+import { STUDY_FILE } from '../content/study.ts'
 import { MOVED_TILES, WEBDESIGN_COURSE, WWW_COURSE } from '../content/webdesign/index.ts'
 import { applyTileMoves } from './moves.ts'
 import { getItem, getStorageMode, removeItem, setItem, type StorageMode } from './db.ts'
-import { validateCourses } from './importer.ts'
+import { parseCourses, validateCourses } from './importer.ts'
 import { cardKey, tileQuestions } from './model.ts'
 import { isRecord, sanitizeLearn, sanitizeSettings } from './sanitize.ts'
 import { newCard, reviewCard } from './srs.ts'
 import { dayKey } from './streak.ts'
+import { normalizePassword, openText, VaultError } from './vault.ts'
 import {
   DEFAULT_SETTINGS,
   EMPTY_LEARN,
@@ -28,6 +30,8 @@ const KEYS = {
   courses: 'courses',
   learn: 'learn',
   settings: 'settings',
+  /** Freigeschaltete Studienkurse: { version, password, courses } */
+  study: 'study',
   /** Fortschritt im alten Format (bis Phase 6) */
   legacyProgress: 'progress',
 } as const
@@ -37,7 +41,10 @@ export interface AppState {
   storage: StorageMode
   /** Selbst importierte Kurse */
   importedCourses: Course[]
-  /** Alle Kurse in Anzeigereihenfolge (eingebaute + importierte) */
+  /** Studienkurse, freigeschaltet mit Passwort (siehe vault.ts) */
+  studyCourses: Course[]
+  studyUnlocked: boolean
+  /** Alle Kurse in Anzeigereihenfolge (eingebaute + Studienkurse + importierte) */
   courses: Course[]
   learn: LearnState
   settings: Settings
@@ -47,6 +54,8 @@ let state: AppState = {
   loaded: false,
   storage: 'device',
   importedCourses: [],
+  studyCourses: [],
+  studyUnlocked: false,
   courses: BUILTIN_COURSES,
   learn: EMPTY_LEARN,
   settings: DEFAULT_SETTINGS,
@@ -56,16 +65,16 @@ const listeners = new Set<() => void>()
 
 function setState(patch: Partial<AppState>) {
   const next = { ...state, ...patch }
-  if (patch.importedCourses) next.courses = combineCourses(patch.importedCourses)
+  if (patch.importedCourses || patch.studyCourses) next.courses = combineCourses(next.importedCourses, next.studyCourses)
   next.storage = getStorageMode()
   state = next
   listeners.forEach((listener) => listener())
 }
 
-/** Ein importierter Kurs mit gleicher ID ersetzt einen eingebauten */
-function combineCourses(imported: Course[]): Course[] {
-  const builtins = BUILTIN_COURSES.filter((b) => !imported.some((c) => c.id === b.id))
-  return [...builtins, ...imported]
+/** Ein importierter Kurs mit gleicher ID ersetzt einen eingebauten oder einen Studienkurs */
+function combineCourses(imported: Course[], study: Course[]): Course[] {
+  const own = [...BUILTIN_COURSES, ...study].filter((b) => !imported.some((c) => c.id === b.id))
+  return [...own, ...imported]
 }
 
 /** Gespeicherte Kurse lesen; ältere („lessons“) werden dabei umgewandelt */
@@ -114,17 +123,19 @@ function migrateLegacyProgress(stored: unknown, courses: Course[]): LearnState {
 // Laden
 
 export async function loadAppState() {
-  const [storedCourses, storedLearn, storedSettings, legacy] = await Promise.all([
+  const [storedCourses, storedLearn, storedSettings, legacy, storedStudy] = await Promise.all([
     getItem<unknown>(KEYS.courses),
     getItem<unknown>(KEYS.learn),
     getItem<unknown>(KEYS.settings),
     getItem<unknown>(KEYS.legacyProgress),
+    getItem<unknown>(KEYS.study),
   ])
+  const study = readStudy(storedStudy)
 
   const { courses: imported, converted } = loadCourses(storedCourses)
   let learn = sanitizeLearn(storedLearn)
   const migrate = !learn && legacy !== undefined
-  if (!learn) learn = migrate ? migrateLegacyProgress(legacy, combineCourses(imported)) : EMPTY_LEARN
+  if (!learn) learn = migrate ? migrateLegacyProgress(legacy, combineCourses(imported, [])) : EMPTY_LEARN
   // Kacheln, die in einen anderen eingebauten Kurs umgezogen sind, nehmen ihren Lernstand mit
   const moved = applyTileMoves(learn, MOVED_TILES)
   learn = moved.learn
@@ -132,9 +143,14 @@ export async function loadAppState() {
   setState({
     loaded: true,
     importedCourses: imported,
+    studyCourses: study?.courses ?? [],
+    studyUnlocked: study !== null,
     learn,
     settings: sanitizeSettings(storedSettings),
   })
+
+  // Neue Version der Studienkurse mit dem App-Update gekommen → im Hintergrund freischalten
+  if (study && study.version !== STUDY_FILE.version) void refreshStudy(study.password)
 
   // Umgewandeltes gleich im neuen Format sichern
   if (converted) await persist(KEYS.courses, imported)
@@ -344,14 +360,97 @@ export async function deleteCourse(courseId: string) {
 export async function restoreBackup(data: { courses: Course[]; learn: LearnState; settings: Settings }) {
   // Eine ältere Sicherung kennt umgezogene Kacheln noch unter dem alten Kurs
   const learn = applyTileMoves(data.learn, MOVED_TILES).learn
-  setState({ importedCourses: data.courses, learn, settings: data.settings })
-  await persist(KEYS.courses, data.courses)
+  // Alte importierte Fassungen der Studienkurse sollen die freigeschalteten nicht verdecken
+  const courses = withoutStudyIds(data.courses, state.studyCourses)
+  setState({ importedCourses: courses, learn, settings: data.settings })
+  await persist(KEYS.courses, courses)
   await persist(KEYS.learn, learn)
   await persist(KEYS.settings, data.settings)
 }
 
 export function isBuiltinCourse(courseId: string): boolean {
   return BUILTIN_COURSES.some((c) => c.id === courseId)
+}
+
+export function isStudyCourse(courseId: string): boolean {
+  return state.studyCourses.some((c) => c.id === courseId)
+}
+
+// ---------------------------------------------------------------------------
+// Studienkurse (verschlüsselt in der App, freigeschaltet mit Passwort)
+
+interface StoredStudy {
+  version: string
+  password: string
+  courses: Course[]
+}
+
+function readStudy(stored: unknown): StoredStudy | null {
+  if (!isRecord(stored) || typeof stored.password !== 'string' || typeof stored.version !== 'string') return null
+  return { version: stored.version, password: stored.password, courses: loadCourses(stored.courses).courses }
+}
+
+function withoutStudyIds(courses: Course[], study: Course[]): Course[] {
+  const ids = new Set(study.map((c) => c.id))
+  return courses.filter((c) => !ids.has(c.id))
+}
+
+/** Gibt es in dieser App-Version verschlüsselte Studienkurse? */
+export const hasStudyFile = STUDY_FILE.version !== ''
+
+export type StudyOutcome = { ok: true; courses: Course[] } | { ok: false; message: string }
+
+/** Kursdatei laden und entschlüsseln */
+async function loadStudy(password: string): Promise<StudyOutcome> {
+  let bytes: Uint8Array<ArrayBuffer>
+  try {
+    // ?v=…: jede Version hat eine eigene Adresse, der Browser liefert also nie eine alte aus
+    const response = await fetch(`./${STUDY_FILE.path}?v=${STUDY_FILE.version}`)
+    if (!response.ok) throw new Error(String(response.status))
+    bytes = new Uint8Array(await response.arrayBuffer())
+  } catch {
+    return { ok: false, message: 'Die Kursdatei konnte nicht geladen werden. Bist du mit dem Internet verbunden?' }
+  }
+  try {
+    const outcome = parseCourses(await openText(bytes, password))
+    if (!outcome.ok) return { ok: false, message: 'Die Kursdatei ist fehlerhaft. Bitte die App aktualisieren.' }
+    return { ok: true, courses: outcome.courses }
+  } catch (error) {
+    if (error instanceof VaultError && error.reason === 'password') return { ok: false, message: 'Das Passwort stimmt nicht.' }
+    return { ok: false, message: 'Die Kursdatei konnte nicht entschlüsselt werden.' }
+  }
+}
+
+async function applyStudy(password: string, courses: Course[]) {
+  // Importierte Fassungen derselben Kurse räumen (der Lernstand hängt an der ID und bleibt)
+  const importedCourses = withoutStudyIds(state.importedCourses, courses)
+  const removed = importedCourses.length !== state.importedCourses.length
+  setState({ studyCourses: courses, studyUnlocked: true, importedCourses })
+  const stored: StoredStudy = { version: STUDY_FILE.version, password: normalizePassword(password), courses }
+  await persist(KEYS.study, stored)
+  if (removed) await persist(KEYS.courses, importedCourses)
+}
+
+/** Studienkurse mit dem Passwort freischalten; das Passwort bleibt für Updates auf dem Gerät */
+export async function unlockStudy(password: string): Promise<StudyOutcome> {
+  if (!hasStudyFile) return { ok: false, message: 'In dieser App-Version gibt es keine Studienkurse.' }
+  const outcome = await loadStudy(password)
+  if (outcome.ok) await applyStudy(password, outcome.courses)
+  return outcome
+}
+
+/** Nach einem App-Update: neue Fassung mit dem gespeicherten Passwort holen (offline: beim nächsten Start) */
+async function refreshStudy(password: string) {
+  if (!hasStudyFile) return
+  const outcome = await loadStudy(password)
+  if (outcome.ok) await applyStudy(password, outcome.courses)
+  else console.warn('Topos: Studienkurse nicht aktualisiert:', outcome.message)
+}
+
+/** Studienkurse auf diesem Gerät sperren; der Lernstand bleibt für ein späteres Freischalten */
+export async function lockStudy() {
+  setState({ studyCourses: [], studyUnlocked: false })
+  await removeItem(KEYS.study)
 }
 
 export async function updateSettings(patch: Partial<Settings>) {

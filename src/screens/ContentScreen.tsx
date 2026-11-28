@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { CourseBadge } from '../components/CourseBadge.tsx'
 import { Icon } from '../components/Icon.tsx'
@@ -14,9 +14,13 @@ import type { Navigation } from '../lib/navigation.ts'
 import {
   deleteCourse,
   getAppState,
+  hasStudyFile,
   importCourses,
   isBuiltinCourse,
+  isStudyCourse,
+  lockStudy,
   restoreBackup,
+  unlockStudy,
   updateSettings,
   useAppState,
 } from '../lib/store.ts'
@@ -186,8 +190,8 @@ export function ContentScreen({ nav }: { nav: Navigation }) {
 
   const existingTitle = (course: Course) =>
     courses.find((c) => c.id === course.id)?.title ?? course.title
-  const conflictBuiltin = pending?.conflicts.some((c) => isBuiltinCourse(c.id)) ?? false
-  const deleteRestoresBuiltin = toDelete ? isBuiltinCourse(toDelete.id) : false
+  const conflictBuiltin = pending?.conflicts.some((c) => isBuiltinCourse(c.id) || isStudyCourse(c.id)) ?? false
+  const deleteRestoresBuiltin = toDelete ? isBuiltinCourse(toDelete.id) || isStudyCourse(toDelete.id) : false
 
   return (
     <>
@@ -284,6 +288,8 @@ export function ContentScreen({ nav }: { nav: Navigation }) {
           </div>
         </section>
 
+        <StudySection />
+
         {/* Sicherung */}
         <section className="card">
           <h2 className="card-title">Sicherung</h2>
@@ -351,10 +357,14 @@ export function ContentScreen({ nav }: { nav: Navigation }) {
             {courses.map((course) => {
               const imported = importedIds.has(course.id)
               const origin = !imported
-                ? 'eingebaut'
+                ? isStudyCourse(course.id)
+                  ? 'Studienkurs'
+                  : 'eingebaut'
                 : isBuiltinCourse(course.id)
                   ? 'ersetzt den eingebauten Kurs'
-                  : 'importiert'
+                  : isStudyCourse(course.id)
+                    ? 'ersetzt den Studienkurs'
+                    : 'importiert'
               return (
                 <li key={course.id} className="manage-row">
                   <CourseBadge course={course} />
@@ -376,7 +386,7 @@ export function ContentScreen({ nav }: { nav: Navigation }) {
             })}
           </ul>
           <p className="small muted">
-            Eingebaute Kurse kommen mit jedem App-Update auf den neuesten Stand und lassen sich nicht löschen.
+            Eingebaute Kurse und Studienkurse kommen mit jedem App-Update auf den neuesten Stand und lassen sich nicht löschen.
           </p>
         </section>
       </main>
@@ -403,8 +413,8 @@ export function ContentScreen({ nav }: { nav: Navigation }) {
             </p>
             {conflictBuiltin && (
               <p>
-                Der eingebaute Kurs wird durch deine Version ersetzt. Löschst du sie später,
-                kommt der eingebaute Kurs zurück.
+                Der Kurs der App wird durch deine Version ersetzt. Löschst du sie später,
+                kommt er zurück.
               </p>
             )}
           </>
@@ -452,7 +462,7 @@ export function ContentScreen({ nav }: { nav: Navigation }) {
         message={
           <p>
             Der Kurs und dein Fortschritt darin werden von diesem Gerät entfernt.
-            {deleteRestoresBuiltin && ' Danach ist wieder der eingebaute Kurs da.'}
+            {deleteRestoresBuiltin && ' Danach ist wieder der Kurs der App da.'}
           </p>
         }
         confirmLabel="Löschen"
@@ -464,5 +474,110 @@ export function ContentScreen({ nav }: { nav: Navigation }) {
         onCancel={() => setToDelete(null)}
       />
     </>
+  )
+}
+
+/** Studienkurse: verschlüsselt in der App, mit Passwort freischalten (siehe vault.ts) */
+function StudySection() {
+  const { studyUnlocked, studyCourses } = useAppState()
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [justUnlocked, setJustUnlocked] = useState(false)
+  const [confirmLock, setConfirmLock] = useState(false)
+
+  if (!hasStudyFile) return null
+
+  const unlock = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!password.trim() || busy) return
+    setBusy(true)
+    setError(null)
+    const outcome = await unlockStudy(password)
+    setBusy(false)
+    if (outcome.ok) {
+      setPassword('')
+      setJustUnlocked(true)
+      void requestPersistentStorage()
+    } else {
+      setError(outcome.message)
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2 className="card-title">Studienkurse</h2>
+      {studyUnlocked ? (
+        <>
+          {justUnlocked ? (
+            <div className="result result--success" role="status">
+              <p className="result-title">Freigeschaltet! Die Kurse stehen jetzt auf der Karte.</p>
+            </div>
+          ) : (
+            <p className="muted">Auf diesem Gerät freigeschaltet. Die Kurse kommen mit jedem App-Update auf den neuesten Stand.</p>
+          )}
+          <ul className="result-list">
+            {studyCourses.map((course) => (
+              <li key={course.id}>
+                {course.title}: {plural(course.tiles.length, 'Kachel', 'Kacheln')}
+              </li>
+            ))}
+          </ul>
+          <div className="button-row">
+            <button type="button" className="btn btn-secondary" onClick={() => setConfirmLock(true)}>
+              Auf diesem Gerät sperren
+            </button>
+          </div>
+        </>
+      ) : (
+        <form className="study-form" onSubmit={(event) => void unlock(event)}>
+          <p className="muted">
+            Deine Studienkurse sind verschlüsselt in der App. Mit dem Passwort schaltest du sie auf diesem Gerät frei. Danach
+            kommen sie mit jedem Update automatisch auf den neuesten Stand. Groß- und Kleinschreibung, Leerzeichen und
+            Bindestriche spielen keine Rolle.
+          </p>
+          <input
+            className="password-input"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Passwort"
+            aria-label="Passwort für die Studienkurse"
+          />
+          <div className="button-row">
+            <button type="submit" className="btn btn-primary" disabled={!password.trim() || busy}>
+              {busy ? 'Wird freigeschaltet …' : 'Freischalten'}
+            </button>
+          </div>
+          {error && (
+            <div className="result result--error" role="alert">
+              <p className="result-title">{error}</p>
+            </div>
+          )}
+        </form>
+      )}
+
+      <ConfirmDialog
+        open={confirmLock}
+        title="Studienkurse sperren?"
+        message={
+          <p>
+            Die Studienkurse verschwinden von diesem Gerät. Dein Lernstand bleibt gespeichert: Mit dem Passwort sind sie
+            jederzeit wieder da, mit allem, was du schon gelernt hast.
+          </p>
+        }
+        confirmLabel="Sperren"
+        onConfirm={() => {
+          setConfirmLock(false)
+          setJustUnlocked(false)
+          void lockStudy()
+        }}
+        onCancel={() => setConfirmLock(false)}
+      />
+    </section>
   )
 }
