@@ -28,7 +28,7 @@ export const MAX_ERRORS = 25
 const STEP_TYPES = '"text", "choice", "binary", "truefalse", "cloze", "recall" oder "order"'
 
 /** Ab so vielen Wörtern gibt es einen Hinweis, dass eine Leseseite lang ist */
-export const LONG_PAGE_WORDS = 160
+export const LONG_PAGE_WORDS = 220
 
 /** Lücke im Lückentext: drei oder mehr Unterstriche */
 export const CLOZE_GAP = /_{3,}/

@@ -98,7 +98,7 @@ describe('Gültige Kurse importieren', () => {
   })
 
   it('gibt Hinweise zu langen Seiten und Kacheln ohne Frage, importiert aber trotzdem', () => {
-    const long = Array.from({ length: 200 }, (_, i) => `Wort${i}`).join(' ')
+    const long = Array.from({ length: 250 }, (_, i) => `Wort${i}`).join(' ')
     const tiles = [
       tile({ id: 'a', title: 'Mit langer Seite', steps: [{ type: 'text', text: 'Kurz.' }, { type: 'text', text: long }, { type: 'truefalse', statement: 'S', answer: true }] }),
       tile({ id: 'b', title: 'Nur zum Lesen', steps: [{ type: 'text', text: 'Nur Text.' }] }),
@@ -106,7 +106,7 @@ describe('Gültige Kurse importieren', () => {
     const result = parseCourses(json(course({ tiles })))
     assert.ok(result.ok)
     assert.equal(result.notes.length, 2)
-    assert.match(result.notes[0], /1 Seite ist länger als 160 Wörter.*„Mit langer Seite“, Seite 2 \(200 Wörter\)/)
+    assert.match(result.notes[0], /1 Seite ist länger als 220 Wörter.*„Mit langer Seite“, Seite 2 \(250 Wörter\)/)
     assert.match(result.notes[1], /1 Kachel hat keine Frage.*„Nur zum Lesen“/)
   })
 

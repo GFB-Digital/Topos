@@ -417,12 +417,12 @@ export function WorldMap({
     [update],
   )
 
-  /** Weich um `total` drehen (um die Bildschirmmitte); `north` rastet am Ende genau auf Norden ein */
-  const turnBy = (total: number, north = false) => {
+  /** Weich um `total` drehen (um die Bildschirmmitte); `snap` = Winkel, auf dem die Karte am Ende genau einrastet */
+  const turnBy = (total: number, snap?: number) => {
     stopMotion()
     const cx = size.width / 2
     const cy = size.height / 2
-    const finish = (v: View) => (north ? { ...v, r: 0 } : v)
+    const finish = (v: View) => (snap !== undefined ? { ...v, r: snap } : v)
     if (reducedMotion()) return update((v) => finish(rotateView(v, cx, cy, total)))
     const start = performance.now()
     let done = 0
@@ -440,7 +440,18 @@ export function WorldMap({
   /** Kompass: auf dem kürzesten Weg zurück nach Norden */
   const resetRotation = () => {
     const from = viewRef.current.r
-    turnBy(-(((from % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI), true)
+    turnBy(-(((from % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI), 0)
+  }
+
+  /** Kompass antippen: eine Vierteldrehung im Uhrzeigersinn, schief gedreht bis zur nächsten Vierteldrehung */
+  const quarterTurn = () => {
+    const quarter = Math.PI / 2
+    const from = viewRef.current.r
+    let target = (Math.floor(from / quarter + 1e-6) + 1) * quarter
+    if (target - from < 0.2) target += quarter // fast gerade: nicht nur ein Ruckeln
+    // Nach einer vollen Runde wieder bei 0 einrasten, damit der Winkel klein bleibt
+    const snap = Math.abs(target - 2 * Math.PI) < 1e-6 ? 0 : target % (2 * Math.PI)
+    turnBy(target - from, snap)
   }
 
   /** Weich um die Bildschirmmitte zoomen (Tasten, Doppeltippen) */
@@ -697,13 +708,13 @@ export function WorldMap({
         )
       })}
 
-      {/* Kompass zeigt nach Norden; Antippen dreht zurück */}
+      {/* Kompass zeigt nach Norden; Antippen dreht die Karte um 90° im Uhrzeigersinn */}
       <button
         type="button"
         className="round-btn round-btn--glass map-compass"
-        aria-label="Karte nach Norden drehen"
-        title="Nach Norden drehen (N)"
-        onClick={resetRotation}
+        aria-label="Karte um 90 Grad drehen"
+        title="Um 90° drehen (N = Norden)"
+        onClick={quarterTurn}
       >
         <svg viewBox="-12 -12 24 24" width="26" height="26" aria-hidden="true" style={{ transform: `rotate(${view.r}rad)` }}>
           <path d="M0 -10 L4.5 0 H-4.5 Z" fill="currentColor" />

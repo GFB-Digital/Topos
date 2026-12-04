@@ -16,7 +16,8 @@ export type SessionItem =
   | (Base & { kind: 'question'; step: number; retry: boolean; variant?: number; recall?: boolean })
   | (Base & { kind: 'recap' })
 
-export type TileMode = 'learn' | 'read'
+/** learn = erstes Lernen, read = nur Seiten, relearn = fertige Kachel erneut lernen (zählt als Wiederholung) */
+export type TileMode = 'learn' | 'read' | 'relearn'
 
 /** Schritte einer Kachel: Einleitung, Seiten und Fragen in Reihenfolge, Rückblick */
 export function tileItems(courseId: string, tile: Tile, mode: TileMode): SessionItem[] {
@@ -25,7 +26,7 @@ export function tileItems(courseId: string, tile: Tile, mode: TileMode): Session
   if (tile.intro?.length) items.push({ ...base, kind: 'intro' })
   tile.steps.forEach((step, index) => {
     if (!isQuestion(step)) items.push({ ...base, kind: 'page', step: index })
-    else if (mode === 'learn') items.push({ ...base, kind: 'question', step: index, retry: false })
+    else if (mode !== 'read') items.push({ ...base, kind: 'question', step: index, retry: false })
   })
   if (tile.recap?.length) items.push({ ...base, kind: 'recap' })
   return items

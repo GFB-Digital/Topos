@@ -3,6 +3,7 @@ import { UpdateBanner } from './components/UpdateBanner.tsx'
 import { applyAppearance } from './lib/appearance.ts'
 import { useNavigation, type Navigation } from './lib/navigation.ts'
 import { usePwa } from './lib/pwa.ts'
+import type { TileMode } from './lib/session.ts'
 import { useAppState } from './lib/store.ts'
 import { ContentScreen } from './screens/ContentScreen.tsx'
 import { KnowledgeScreen } from './screens/KnowledgeScreen.tsx'
@@ -95,7 +96,7 @@ function TileSession({
 }: {
   courseId: string
   tileId: string
-  mode: 'learn' | 'read'
+  mode: TileMode
   nav: Navigation
 }) {
   const { courses } = useAppState()

@@ -12,8 +12,8 @@ const DECIDE = 12
 const DISTANCE = 0.22
 /** Schnelles Wischen (px/ms) reicht auch bei kurzem Weg */
 const FLICK = 0.5
-/** Hier wird nicht geblättert: Code scrollt seitlich, Regler werden gezogen */
-const IGNORE = 'pre, .code-block, input, textarea, select'
+/** Hier wird nicht geblättert: Code scrollt seitlich, Regler werden gezogen, Bilder in der Großansicht verschoben */
+const IGNORE = 'pre, .code-block, input, textarea, select, .image-viewer'
 
 interface Drag {
   id: number

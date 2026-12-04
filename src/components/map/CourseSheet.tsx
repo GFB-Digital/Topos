@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { courseColor } from '../../lib/colors.ts'
 import { LEVEL_LABEL, masteryLevel, tileMastery } from '../../lib/mastery.ts'
-import { cardKey, courseStats, formatStudyTime, nextTile, plural, tileQuestions, tileStats, tileStatus } from '../../lib/model.ts'
+import { addedQuestions, cardKey, courseStats, formatStudyTime, nextTile, plural, tileQuestions, tileStats, tileStatus } from '../../lib/model.ts'
 import type { Navigation } from '../../lib/navigation.ts'
 import { dueCards, examPlan, examPlanText } from '../../lib/smart.ts'
 import { formatDue } from '../../lib/srs.ts'
@@ -75,11 +75,16 @@ export function CourseSheet({
 
   const learnTile = (tile: Tile) => nav.navigate({ name: 'tile', courseId: course.id, tileId: tile.id, mode: 'learn' })
   const readTile = (tile: Tile) => nav.navigate({ name: 'tile', courseId: course.id, tileId: tile.id, mode: 'read' })
+  const relearnTile = (tile: Tile) => nav.navigate({ name: 'tile', courseId: course.id, tileId: tile.id, mode: 'relearn' })
 
+  // Reihenfolge wie bei „Schlau lernen“: angefangene Kachel, ergänzte Kachel, neue Kachel
+  const addedTile = course.tiles.find((tile) => addedQuestions(learn, course.id, tile) > 0)
   let primary: { label: string; onClick: () => void }
-  if (next) {
+  if (next && (tileStatus(learn, course.id, next.id) === 'learning' || !addedTile)) {
     const started = done > 0 || tileStatus(learn, course.id, next.id) === 'learning'
     primary = { label: started ? 'Weiterlernen' : 'Kurs starten', onClick: () => learnTile(next) }
+  } else if (addedTile) {
+    primary = { label: 'Ergänzte Kachel lernen', onClick: () => relearnTile(addedTile) }
   } else {
     primary = { label: 'Wissen stärken', onClick: () => nav.navigate({ name: 'review', courseId: course.id, round: 1 }) }
   }
@@ -119,10 +124,10 @@ export function CourseSheet({
         </div>
 
         <button type="button" className="btn btn-primary btn-course" onClick={primary.onClick}>
-          <Icon name={next ? 'bolt' : 'shield'} size={20} />
+          <Icon name={next || addedTile ? 'bolt' : 'shield'} size={20} />
           {primary.label}
         </button>
-        {next && done > 0 && (
+        {(next || addedTile) && done > 0 && (
           <button
             type="button"
             className="btn btn-secondary btn-course"
@@ -137,19 +142,22 @@ export function CourseSheet({
         <ol ref={listRef} className="tile-list">
           {course.tiles.map((tile, i) => {
             const status = tileStatus(learn, course.id, tile.id)
-            const { pages, questions } = tileStats(tile)
+            const { pages, questions, minutes } = tileStats(tile)
+            const added = addedQuestions(learn, course.id, tile)
             const dues = tileQuestions(tile)
               .map(({ step }) => learn.cards[cardKey(course.id, tile.id, step)]?.due)
               .filter((due): due is number => due !== undefined)
             const level = LEVEL_LABEL[masteryLevel(tileMastery(course, tile, learn, now))]
             const meta =
               status === 'done'
-                ? dues.length > 0
-                  ? `${level} · Wiederholung ${formatDue(Math.min(...dues), now)}`
-                  : level
+                ? added > 0
+                  ? `Neu ergänzt · ${plural(added, 'neue Frage', 'neue Fragen')}`
+                  : dues.length > 0
+                    ? `${level} · Wiederholung ${formatDue(Math.min(...dues), now)}`
+                    : level
                 : status === 'learning'
                   ? 'Angefangen'
-                  : [plural(pages, 'Seite', 'Seiten'), questions > 0 ? plural(questions, 'Frage', 'Fragen') : '']
+                  : [plural(pages, 'Seite', 'Seiten'), questions > 0 ? plural(questions, 'Frage', 'Fragen') : '', `ca. ${minutes} min`]
                       .filter(Boolean)
                       .join(' · ')
             const open = openTile === tile.id
@@ -166,7 +174,7 @@ export function CourseSheet({
                   </span>
                   <span className="tile-row-body">
                     <span className="tile-row-title">{tile.title}</span>
-                    <span className="tile-row-meta">{meta}</span>
+                    <span className={added > 0 ? 'tile-row-meta tile-row-meta--added' : 'tile-row-meta'}>{meta}</span>
                   </span>
                   <Icon name="chevron" size={18} />
                 </button>
@@ -177,9 +185,14 @@ export function CourseSheet({
                         <Icon name="bolt" size={18} /> {status === 'learning' ? 'Weiterlernen' : 'Lernen'}
                       </button>
                     ) : (
-                      <button type="button" className="btn btn-primary btn-small" onClick={() => readTile(tile)}>
-                        <Icon name="book" size={18} /> Nochmal lesen
-                      </button>
+                      <>
+                        <button type="button" className="btn btn-primary btn-small" onClick={() => relearnTile(tile)}>
+                          <Icon name="bolt" size={18} /> Erneut lernen
+                        </button>
+                        <button type="button" className="btn btn-secondary btn-small" onClick={() => readTile(tile)}>
+                          <Icon name="book" size={18} /> Nur lesen
+                        </button>
+                      </>
                     )}
                     {status !== 'new' && (
                       <button type="button" className="btn btn-secondary btn-small" onClick={() => setToReset(tile)}>

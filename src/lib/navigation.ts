@@ -6,13 +6,14 @@
 // App zu schließen. Die Adresse (URL) bleibt dabei immer gleich.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { TileMode } from './session.ts'
 
 export type View =
   | { name: 'home' }
   /** Karte mit geöffnetem Kursblatt */
   | { name: 'course'; courseId: string; tileId?: string }
-  /** Kachel lernen oder nur lesen */
-  | { name: 'tile'; courseId: string; tileId: string; mode: 'learn' | 'read' }
+  /** Kachel lernen, nur lesen oder erneut lernen */
+  | { name: 'tile'; courseId: string; tileId: string; mode: TileMode }
   /** Wissen stärken (alle Kurse oder einer); round zählt „Noch eine Runde“; hard = nur schwierige Fragen */
   | { name: 'review'; courseId?: string; round: number; hard?: boolean }
   /** Prüfung über einen Kurs */

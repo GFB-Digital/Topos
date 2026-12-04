@@ -101,6 +101,7 @@ const PATHS = {
       <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
     </>
   ),
+  expand: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   settings: (
     <>
       <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />

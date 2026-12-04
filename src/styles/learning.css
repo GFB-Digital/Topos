@@ -235,6 +235,17 @@
   line-height: 1.25;
 }
 
+/* Lernzeit heute */
+.map-today {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 .map-actions {
   display: flex;
   flex-direction: column;
@@ -655,6 +666,12 @@
   font-size: 0.85rem;
 }
 
+/* Kachel bekam neue Seiten und Fragen */
+.tile-row-meta--added {
+  color: #fff;
+  font-weight: 800;
+}
+
 .tile-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1010,6 +1027,84 @@
   object-fit: contain;
   border-radius: 16px;
   background: var(--surface-2);
+}
+
+/* Bild antippen = Großansicht */
+.page-image-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 16px;
+  background: none;
+  cursor: zoom-in;
+}
+
+.page-image-hint {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.5);
+  color: #fff;
+}
+
+.image-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: rgb(10 10 12 / 0.96);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: viewer-in 0.18s ease;
+}
+
+.image-viewer-img {
+  max-width: 100vw;
+  max-height: 100dvh;
+  object-fit: contain;
+  transform-origin: center;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+.image-viewer-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  right: calc(env(safe-area-inset-right) + 0.75rem);
+}
+
+.image-viewer-credit {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  margin: 0;
+  color: rgb(255 255 255 / 0.7);
+  font: 600 0.8rem var(--font-ui);
+  text-align: center;
+  pointer-events: none;
+}
+
+@keyframes viewer-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-viewer {
+    animation: none;
+  }
 }
 
 .page-figure figcaption {

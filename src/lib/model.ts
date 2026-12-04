@@ -235,9 +235,17 @@ export function sourcePage(tile: Tile, questionStep: number): number | undefined
   return Math.max(0, before - 1)
 }
 
+/** Lesetempo beim Lernen (Wörter pro Minute) und Zeit je Frage – für die geschätzte Dauer einer Kachel */
+export const STUDY_PACE = { wordsPerMinute: 180, secondsPerQuestion: 25 } as const
+
 export function tileStats(tile: Tile) {
   const questions = tile.steps.filter(isQuestion).length
-  return { pages: tile.steps.length - questions, questions }
+  let words = 0
+  for (const step of tile.steps) {
+    if (step.type === 'text') words += stripMarkup(step.text).split(/\s+/).filter(Boolean).length
+  }
+  const minutes = words / STUDY_PACE.wordsPerMinute + (questions * STUDY_PACE.secondsPerQuestion) / 60
+  return { pages: tile.steps.length - questions, questions, words, minutes: Math.max(1, Math.round(minutes)) }
 }
 
 // ---------------------------------------------------------------------------
@@ -249,6 +257,17 @@ export function tileState(learn: LearnState, courseId: string, tileId: string): 
 
 export function tileStatus(learn: LearnState, courseId: string, tileId: string): 'new' | 'learning' | 'done' {
   return tileState(learn, courseId, tileId)?.status ?? 'new'
+}
+
+/**
+ * Fragen einer fertigen Kachel ohne Gedächtnis-Stand: Sie kamen nach dem
+ * Lernen neu dazu (Kachel ergänzt) oder ihr Text hat sich geändert. Sie
+ * gelten erst als gelernt, wenn man die Kachel erneut lernt – sonst würde
+ * „Wissen stärken“ nach Seiten fragen, die man nie gelesen hat.
+ */
+export function addedQuestions(learn: LearnState, courseId: string, tile: Tile): number {
+  if (tileStatus(learn, courseId, tile.id) !== 'done') return 0
+  return tileQuestions(tile).filter(({ step }) => !learn.cards[cardKey(courseId, tile.id, step)]).length
 }
 
 export function courseStats(course: Course, learn: LearnState) {

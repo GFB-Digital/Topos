@@ -88,8 +88,8 @@ export function KnowledgeScreen({ nav, section }: { nav: Navigation; section?: '
           </div>
           <div>
             <Icon name="book" size={26} />
-            <strong>{formatStudyTime(totalMs)}</strong>
-            <span>Lernzeit</span>
+            <strong>{formatStudyTime(learn.days[today]?.ms ?? 0)}</strong>
+            <span>heute gelernt</span>
           </div>
           <div>
             <Icon name="check" size={26} />

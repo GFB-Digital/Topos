@@ -1,8 +1,8 @@
 // Auswahl für Wiederholungen, Prüfungen und „Schlau lernen“. Reine Funktionen → learning.test.ts.
 
-import { cardKey, nextTile, tileQuestions, tileStatus } from './model.ts'
+import { addedQuestions, cardKey, nextTile, tileQuestions, tileStatus } from './model.ts'
 import type { QuestionRef } from './session.ts'
-import { DAY, SRS, isAtRisk, retrievability } from './srs.ts'
+import { DAY, isAtRisk, retrievability } from './srs.ts'
 import type { CardState, Course, LearnState, Tile } from './types.ts'
 
 export interface CardRef extends QuestionRef {
@@ -11,9 +11,10 @@ export interface CardRef extends QuestionRef {
 }
 
 /**
- * Alle Fragen gelernter Kacheln mit ihrem Gedächtnis-Stand. Hat eine Frage noch
- * keinen (sie kam nach dem Lernen neu in die Kachel oder ihr Text wurde
- * geändert), gilt sie als sofort fällig – so geht sie nicht verloren.
+ * Alle Fragen gelernter Kacheln mit ihrem Gedächtnis-Stand. Fragen ohne Stand
+ * (die Kachel wurde nach dem Lernen ergänzt oder ein Fragetext geändert) fehlen
+ * hier bewusst: Die Kachel zeigt „Neu ergänzt“, und erst beim erneuten Lernen
+ * bekommen sie einen Stand (siehe addedQuestions in model.ts).
  */
 export function learnedCards(courses: Course[], learn: LearnState, courseId?: string): CardRef[] {
   const refs: CardRef[] = []
@@ -21,18 +22,10 @@ export function learnedCards(courses: Course[], learn: LearnState, courseId?: st
     if (courseId && course.id !== courseId) continue
     for (const tile of course.tiles) {
       if (tileStatus(learn, course.id, tile.id) !== 'done') continue
-      const learnedAt = learn.tiles[course.id]?.[tile.id]?.completedAt ?? 0
       for (const { step, index } of tileQuestions(tile)) {
         const key = cardKey(course.id, tile.id, step)
-        const card = learn.cards[key] ?? {
-          s: SRS.minStability,
-          ease: SRS.startEase,
-          last: learnedAt,
-          due: learnedAt,
-          reps: 0,
-          lapses: 0,
-        }
-        refs.push({ courseId: course.id, tileId: tile.id, step: index, key, card })
+        const card = learn.cards[key]
+        if (card) refs.push({ courseId: course.id, tileId: tile.id, step: index, key, card })
       }
     }
   }
@@ -203,15 +196,17 @@ export function dueForecast(courses: Course[], learn: LearnState, now: number) {
 
 export type SmartPlan =
   | { kind: 'review'; reason: 'due' | 'strengthen'; refs: CardRef[] }
-  | { kind: 'tile'; reason: 'continue' | 'next'; course: Course; tile: Tile }
+  /** added = fertige Kachel wurde ergänzt → erneut lernen */
+  | { kind: 'tile'; reason: 'continue' | 'next' | 'added'; course: Course; tile: Tile }
   | { kind: 'empty' }
 
 /**
  * Was „Schlau lernen“ startet:
  * 1. fällige Fragen wiederholen (gefährdet oder vor einer Prüfung noch offen)
  * 2. eine angefangene Kachel fortsetzen
- * 3. die nächste neue Kachel – zuerst im Kurs mit der nächsten Prüfung, sonst im zuletzt gelernten
- * 4. sonst die schwächsten Fragen stärken
+ * 3. eine ergänzte Kachel erneut lernen (neue Seiten und Fragen)
+ * 4. die nächste neue Kachel – zuerst im Kurs mit der nächsten Prüfung, sonst im zuletzt gelernten
+ * 5. sonst die schwächsten Fragen stärken
  */
 export function planSmartSession(
   courses: Course[],
@@ -246,6 +241,11 @@ export function planSmartSession(
   const ordered = courses
     .map((course, index) => ({ course, index, exam: examIn(course), last: course.id === learn.lastCourseId }))
     .sort((a, b) => (a.exam === b.exam ? 0 : a.exam < b.exam ? -1 : 1) || Number(b.last) - Number(a.last) || a.index - b.index)
+  // Ergänzte Kacheln vor neuen Kacheln: Ihr Stoff gehört zu schon Gelerntem
+  for (const { course } of ordered) {
+    const tile = course.tiles.find((t) => addedQuestions(learn, course.id, t) > 0)
+    if (tile) return { kind: 'tile', reason: 'added', course, tile }
+  }
   for (const { course } of ordered) {
     const tile = nextTile(course, learn)
     if (tile) return { kind: 'tile', reason: 'next', course, tile }

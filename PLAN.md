@@ -144,3 +144,10 @@ Freigegeben vom Nutzer, mit seinen Entscheidungen: Finger von links nach rechts 
 - **D – Zurückblättern** (Wischen und Pfeil), Wiederholung kursweise, Schilder in Kursfarbe.
 - **E – Fragen-Varianten:** Feld `variants` an einer Frage (gleicher Lernstand, Schlüssel aus der Hauptfrage), bei jeder Wiederholung eine andere Variante; gefestigte Auswahl-/Lückentext-Fragen ab und zu als Karteikarte (freies Abrufen). Keine KI in der App.
 - **F – Varianten** für die eingebauten Kurse schreiben; **G –** für die Studienkurse im privaten Repo `kurse/`.
+
+## Erweiterung (03.12.2026): Lernzeit, erneut lernen, Bilder, ausführlichere Inhalte
+
+Rückmeldungen des Nutzers vom iPhone. Freigegeben am 03.12.2026, alle Phasen ohne Pause.
+- **H – App:** Lernzeit heute (Karte, Wissensbank, Ende der Sitzung). Kompass dreht bei jedem Antippen um 90° im Uhrzeigersinn (N am PC = Norden). „Erneut lernen“ für fertige Kacheln: ganze Kachel mit Fragen, die Antworten zählen wie eine Wiederholung, nichts wird zurückgesetzt. Bekommt eine fertige Kachel neue Fragen, heißt sie „Neu ergänzt“; diese Fragen kommen erst nach dem erneuten Lernen in die Wiederholung.
+- **I – Bilder:** Bild antippen = Großansicht mit Zoom (zwei Finger, Doppeltippen, verschieben). SVG und PNG in den Studienkursen. Abgeschnittene Folienbilder neu zuschneiden.
+- **J – Inhalte:** Kacheln 400 bis 800 Wörter (3 bis 7 Minuten), Seiten 100 bis 200 Wörter, 3 bis 6 Seiten; Richtwert, der Stoff entscheidet. Über die Folien hinaus gesichertes Lehrbuchwissen, maßvoll; die Folien bleiben die Grundlage. Fragen prüfen die Bedeutung, nicht Merkbilder. Mindestens ein Bild je Kachel, wo es etwas zeigt (Folienausschnitt, eigenes SVG-Schaubild; öffentliche Kurse nur eigene oder frei lizenzierte Bilder). Pilot: Konstruktion „Strategie, Organisation, Methodik“.

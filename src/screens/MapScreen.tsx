@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Icon } from '../components/Icon.tsx'
 import { CourseSheet } from '../components/map/CourseSheet.tsx'
 import { WorldMap } from '../components/map/WorldMap.tsx'
+import { formatStudyTime } from '../lib/model.ts'
 import type { Navigation } from '../lib/navigation.ts'
 import { dueCards } from '../lib/smart.ts'
 import { useAppState } from '../lib/store.ts'
@@ -22,6 +23,7 @@ export function MapScreen({
   const due = dueCards(courses, learn, Date.now()).length
   const stamps = totalStamps(learn.days)
   const stampedToday = hasStamp(learn.days[dayKey()])
+  const todayMs = learn.days[dayKey()]?.ms ?? 0
 
   // Bereiche, die Kopf- und Fußleiste verdecken (fest → Karte springt nicht)
   const insets = useMemo(() => ({ top: 120, bottom: 130 }), [])
@@ -48,6 +50,11 @@ export function MapScreen({
         <div className="map-brand">
           <span className="map-logo">ΤΟΠΟΣ</span>
           <span className="map-tagline">Dein Ort des Wissens</span>
+          {todayMs > 0 && (
+            <span className="map-today">
+              <Icon name="book" size={15} /> Heute {formatStudyTime(todayMs)} gelernt
+            </span>
+          )}
         </div>
         <div className="map-actions">
           <button type="button" className="round-btn round-btn--glass" aria-label="Suche" title="Suche" onClick={() => nav.navigate({ name: 'search' })}>

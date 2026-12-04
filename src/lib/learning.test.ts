@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { SAMPLE_COURSE } from '../content/sample-course.ts'
-import { cardKey, tileQuestions } from './model.ts'
+import { addedQuestions, cardKey, tileQuestions } from './model.ts'
 import {
   advance,
   answer,
@@ -224,15 +224,26 @@ describe('Auswahl für Wiederholung und „Schlau lernen“', () => {
     assert.equal(pickForReview(courses, learn, T0, 50, SAMPLE_COURSE.id).length, tileQuestions(t1).length + tileQuestions(t2).length)
   })
 
-  it('holt Fragen ohne Gedächtnis-Stand sofort nach (z. B. nach einem überarbeiteten Kurs)', () => {
+  it('fragt ergänzte Fragen erst nach dem erneuten Lernen ab', () => {
     const learn = learnedTile(EMPTY_LEARN, 0, T0)
     const [firstKey] = Object.keys(learn.cards)
     const { [firstKey]: _removed, ...cards } = learn.cards
-    const refs = learnedCards(courses, { ...learn, cards })
-    assert.equal(refs.length, tileQuestions(t1).length)
-    const fresh = refs.find((ref) => ref.key === firstKey)!
-    assert.equal(fresh.card.reps, 0)
-    assert.equal(dueCards(courses, { ...learn, cards }, T0 + DAY).some((ref) => ref.key === firstKey), true)
+    const changed = { ...learn, cards }
+    // Die Frage ohne Stand fehlt in der Wiederholung, die Kachel gilt als ergänzt
+    assert.equal(learnedCards(courses, changed).length, tileQuestions(t1).length - 1)
+    assert.equal(learnedCards(courses, changed).some((ref) => ref.key === firstKey), false)
+    assert.equal(addedQuestions(changed, SAMPLE_COURSE.id, t1), 1)
+    assert.equal(addedQuestions(learn, SAMPLE_COURSE.id, t1), 0)
+    assert.equal(addedQuestions(EMPTY_LEARN, SAMPLE_COURSE.id, t1), 0)
+    // „Schlau lernen“ schlägt die ergänzte Kachel vor neuen Kacheln vor
+    const plan = planSmartSession(courses, changed, T0 + 60_000, 10, fixed)
+    assert.equal(plan.kind === 'tile' && plan.reason, 'added')
+    assert.equal(plan.kind === 'tile' && plan.tile.id, t1.id)
+  })
+
+  it('nimmt beim erneuten Lernen alle Fragen der Kachel mit', () => {
+    const items = tileItems(SAMPLE_COURSE.id, t1, 'relearn')
+    assert.equal(items.filter((i) => i.kind === 'question').length, tileQuestions(t1).length)
   })
 
   it('sammelt schwierige Fragen: mehrfach falsch, die häufigsten Fehler zuerst', () => {

@@ -18,18 +18,20 @@ Umfang: [z. B. 6 Kacheln]
 So ist ein Kurs aufgebaut:
 - Ein Kurs besteht aus Kacheln. Jede Kachel ist eine kurze Lerneinheit zu einem Teilthema (z. B. beim Kurs „Das Gehirn“ eine Kachel pro Hirnregion). Ordne die Kacheln so, dass sie aufeinander aufbauen.
 - Jede Kachel beginnt mit 2 Leitfragen („intro“): Was lernt man in dieser Kachel?
-- Dann folgen 3 bis 4 Leseseiten. Nach jeder Seite kommt genau eine Frage zu genau dieser Seite. Am Ende dürfen noch ein bis zwei Fragen zur ganzen Kachel stehen.
+- Dann folgen 3 bis 6 Leseseiten. Nach jeder Seite kommt genau eine Frage zu genau dieser Seite. Am Ende dürfen noch ein bis zwei Fragen zur ganzen Kachel stehen.
+- Eine Kachel dauert 3 bis 7 Minuten: zusammen 400 bis 800 Wörter Lesetext. Das ist ein Richtwert. Der Stoff entscheidet: Ein kleines Thema darf kürzer bleiben, ein wichtiges länger. Nichts künstlich auffüllen, aber auch nichts Wichtiges weglassen, nur damit es kurz bleibt.
 - Jede Kachel endet mit einem Rückblick („recap“): 3 kurze Kernaussagen.
 
 Inhalt:
 - Sprache: Deutsch, lebendig und anschaulich, wie ein gutes Sachbuch.
-- Jede Seite hat 80 bis 140 Wörter. Absätze innerhalb einer Seite trennst du mit \\n\\n.
+- Jede Seite hat 100 bis 200 Wörter. Absätze innerhalb einer Seite trennst du mit \\n\\n.
+- Erkläre Begriffe so, dass man sie anwenden kann: Was ist es, wozu dient es, ein konkretes Beispiel. Ein Merkbild (z. B. „X ist der Kompass“) ersetzt keine Erklärung.
 - Erzähle Hintergründe: Wer hat etwas entdeckt, erfunden oder erforscht, wann, wie und warum? Beschreibe Experimente, Geschichten und konkrete Beispiele.
 - Markiere 1 bis 2 Schlüsselbegriffe pro Seite mit **zwei Sternchen** (fett).
 - Nur gesicherte Fakten, nichts erfinden. Bei Unsicherheit lieber weglassen.
-- Keine Gedankenstriche (– oder —). Schreibe stattdessen kurze Sätze und nutze Punkt, Komma, Doppelpunkt oder Klammern. Bereiche schreibst du mit „bis“ (z. B. „80 bis 140“).
+- Keine Gedankenstriche (– oder —). Schreibe stattdessen kurze Sätze und nutze Punkt, Komma, Doppelpunkt oder Klammern. Bereiche schreibst du mit „bis“ (z. B. „100 bis 200“).
 - Keine Verweise auf die Quelle im Text, also nicht „laut Vorlesung“, „die Vorlesung zeigt“, „in der Übung“, „laut Folie“. Schreib den Inhalt einfach direkt hin. Nur wenn die Quelle fachlich wichtig ist (z. B. weil sie vom Standard abweicht), darf ein kurzer Hinweis stehen.
-- Fragen prüfen das Verständnis, nicht den genauen Wortlaut. Jede Frage bekommt eine kurze Erklärung (1 bis 2 Sätze).
+- Fragen prüfen das Verständnis, nicht den genauen Wortlaut und nicht Merkbilder oder Namen. Also lieber „Du suchst systematisch Lösungen für jede Teilfunktion. Was hilft dir?“ als „Was ist der Werkzeugkasten?“. Jede Frage bekommt eine kurze Erklärung (1 bis 2 Sätze), die sagt, warum die Antwort stimmt.
 - Mische die Fragetypen:
   - "choice": Auswahlfrage mit 3 oder 4 plausiblen Antworten, genau eine richtig. Die richtige steht nicht immer an derselben Stelle.
   - "binary": Entweder-oder mit genau 2 Antworten, gut für Fallbeispiele („Anna macht … Was passiert?“).

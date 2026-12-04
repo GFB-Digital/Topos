@@ -9,7 +9,7 @@ import { RevealCard } from '../components/session/RevealCard.tsx'
 import { SessionProgress } from '../components/session/SessionProgress.tsx'
 import { IconButton } from '../components/TopBar.tsx'
 import { courseColor } from '../lib/colors.ts'
-import { cardKey, guessChance, nextTile, sourcePage, tilePages, tileQuestions, tileStatus } from '../lib/model.ts'
+import { cardKey, formatStudyTime, guessChance, nextTile, sourcePage, tilePages, tileQuestions, tileStatus } from '../lib/model.ts'
 import type { Navigation } from '../lib/navigation.ts'
 import {
   advance,
@@ -67,8 +67,13 @@ const MAX_STEP_MS = 180_000
 export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigation }) {
   const app = useAppState()
   // Wiederholung und Prüfung: einmal festlegen, welche Variante kommt und ob als Karteikarte
+  // Erneut lernen: alle Fragen der Kachel, gewertet wie eine Wiederholung (Hauptfragen)
   const [refs] = useState<QuestionRef[]>(() =>
-    spec.kind === 'tile' ? [] : withPresentation(spec.refs, app.courses, app.learn, spec.kind === 'review'),
+    spec.kind === 'tile'
+      ? spec.mode === 'relearn'
+        ? tileQuestions(spec.tile).map(({ index }) => ({ courseId: spec.course.id, tileId: spec.tile.id, step: index }))
+        : []
+      : withPresentation(spec.refs, app.courses, app.learn, spec.kind === 'review'),
   )
   const [session, setSession] = useState(() =>
     startSession(spec.kind === 'tile' ? tileItems(spec.course.id, spec.tile, spec.mode) : reviewItems(refs)),
@@ -102,7 +107,7 @@ export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigatio
     saved.current = true
     tick()
     const ms = activeMs.current
-    if (spec.kind === 'tile') {
+    if (spec.kind === 'tile' && spec.mode !== 'relearn') {
       if (spec.mode === 'learn') void finishTile(spec.course.id, spec.tile.id, session.firstTry, ms)
       else void addReadingTime(spec.course.id, ms)
     } else {
@@ -116,7 +121,14 @@ export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigatio
   // ist, zählt trotzdem für die Wiederholung – nur der Lerntag-Stempel entfällt.
   useEffect(
     () => () => {
-      if (saved.current || spec.kind === 'tile') return
+      if (saved.current) return
+      if (spec.kind === 'tile' && spec.mode !== 'relearn') {
+        // Abgebrochene Kachel: kein Abschluss, aber die Lernzeit zählt (nur einmal)
+        tick()
+        if (activeMs.current >= 1000) void addReadingTime(spec.course.id, activeMs.current)
+        activeMs.current = 0
+        return
+      }
       const results = toResults(sessionRef.current.firstTry, refs)
       if (results.length === 0) return
       saved.current = true
@@ -334,7 +346,9 @@ export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigatio
             {spec.kind === 'tile'
               ? spec.mode === 'learn'
                 ? 'Die Kachel bleibt angefangen. Beim nächsten Mal beginnt sie von vorn.'
-                : 'Du kannst die Kachel jederzeit wieder öffnen.'
+                : spec.mode === 'relearn'
+                  ? 'Deine bisherigen Antworten zählen für die Wiederholung. Die Kachel bleibt gelernt.'
+                  : 'Du kannst die Kachel jederzeit wieder öffnen.'
               : spec.kind === 'exam'
                 ? 'Die Prüfung wird dann nicht gewertet. Deine bisherigen Antworten zählen trotzdem für die Wiederholung.'
                 : 'Deine bisherigen Antworten bleiben gespeichert.'}
@@ -383,6 +397,7 @@ function Summary({
   const today = dayKey()
   const stampNow = hasStamp(learn.days[today])
   const streak = currentStreak(learn.days, today)
+  const todayMs = learn.days[today]?.ms ?? 0
   const now = Date.now()
 
   let title: string
@@ -417,6 +432,13 @@ function Summary({
     if (spec.mode === 'read') {
       title = 'Gelesen'
       subtitle = spec.tile.title
+    } else if (spec.mode === 'relearn') {
+      title = 'Erneut gelernt'
+      subtitle = spec.tile.title
+      const dues = tileQuestions(spec.tile)
+        .map(({ step }) => learn.cards[cardKey(course.id, spec.tile.id, step)]?.due)
+        .filter((due): due is number => due !== undefined)
+      if (dues.length > 0) nextReview = `Nächste Wiederholung ${formatDue(Math.min(...dues), now)}`
     } else {
       title = 'Kachel geschafft!'
       subtitle = spec.tile.title
@@ -488,6 +510,7 @@ function Summary({
             {!hadStampToday ? `Neuer Lerntag! Serie: ${streak} ${streak === 1 ? 'Tag' : 'Tage'}` : `Serie: ${streak} ${streak === 1 ? 'Tag' : 'Tage'}`}
           </p>
         )}
+        {todayMs > 0 && <p className="summary-text summary-today">Heute gelernt: {formatStudyTime(todayMs)}</p>}
       </div>
 
       <LessonFooter>
@@ -542,7 +565,8 @@ export function SmartSession({ nav }: { nav: Navigation }) {
     return planSmartSession(courses, learn, Date.now(), settings.reviewBatch)
   })
   if (plan.kind === 'tile') {
-    return <SessionScreen spec={{ kind: 'tile', course: plan.course, tile: plan.tile, mode: 'learn' }} nav={nav} />
+    const mode = plan.reason === 'added' ? 'relearn' : 'learn'
+    return <SessionScreen spec={{ kind: 'tile', course: plan.course, tile: plan.tile, mode }} nav={nav} />
   }
   if (plan.kind === 'review') {
     const title = plan.reason === 'due' ? 'Fällige Wiederholungen' : 'Wissen stärken'

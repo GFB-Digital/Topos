@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { pageBlocks } from '../../lib/model.ts'
 import type { ImageRef, ReadingMode, TextStep } from '../../lib/types.ts'
 import { isOnButton, useKeydown } from '../../lib/useKeydown.ts'
+import { Icon } from '../Icon.tsx'
 import { LessonFooter } from '../lesson/LessonFooter.tsx'
+import { ImageViewer } from './ImageViewer.tsx'
 import { InlineText } from '../RichText.tsx'
 import { SegmentedControl } from '../SegmentedControl.tsx'
 import { SpeedReader } from '../speed/SpeedReader.tsx'
@@ -12,10 +14,11 @@ const MODES: { value: ReadingMode; label: string }[] = [
   { value: 'speed', label: 'Speed' },
 ]
 
-/** Bild mit Quellenangabe; fehlt es (falscher Link, offline), erscheint ein Hinweis */
+/** Bild mit Quellenangabe; Antippen öffnet die Großansicht. Fehlt es (falscher Link, offline), erscheint ein Hinweis */
 function Figure({ image }: { image: ImageRef }) {
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [zoomed, setZoomed] = useState(false)
   return (
     <figure className="page-figure">
       {failed ? (
@@ -23,18 +26,24 @@ function Figure({ image }: { image: ImageRef }) {
           Bild konnte nicht geladen werden. Antippen für neuen Versuch
         </button>
       ) : (
-        <img
-          key={attempt}
-          className="page-image"
-          src={image.src}
-          alt={image.alt ?? ''}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-        />
+        <button type="button" className="page-image-btn" aria-label="Bild vergrößern" onClick={() => setZoomed(true)}>
+          <img
+            key={attempt}
+            className="page-image"
+            src={image.src}
+            alt={image.alt ?? ''}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+          />
+          <span className="page-image-hint" aria-hidden="true">
+            <Icon name="expand" size={16} />
+          </span>
+        </button>
       )}
       {image.credit && <figcaption>{image.credit}</figcaption>}
+      {zoomed && <ImageViewer image={image} onClose={() => setZoomed(false)} />}
     </figure>
   )
 }
