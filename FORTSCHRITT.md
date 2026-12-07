@@ -3,7 +3,8 @@
 Aktueller Stand, wichtiges Wissen für die Arbeit, Entscheidungen und nächste Schritte. Wird nach jeder Phase aktualisiert.
 Den Auftrag beschreibt [PLAN.md](PLAN.md). Die ausführlichen Berichte aller erledigten Phasen (1 bis 15, A bis G, Nachlesen, Studienkurse) stehen in [FORTSCHRITT-ARCHIV.md](FORTSCHRITT-ARCHIV.md); die Datei wird nicht automatisch geladen, nur bei Bedarf nachlesen.
 
-**Stand (07.12.2026):** Phasen H und I fertig, Phase J (Inhalte ausbauen) teilweise (siehe PLAN.md, Erweiterung 03.12.2026). Tests: 210, `npm run build` fehlerfrei.
+**Stand (07.12.2026):** Phasen H und I fertig, Phase J (Inhalte ausbauen) teilweise (siehe PLAN.md, Erweiterung 03.12.2026). **Phase K (Fertigungstechnik V6 bis V8) fertig**, L (Konstruktion) und M (ABWL) folgen (Erweiterung 07.12.2026). Tests: 210, `npm run build` fehlerfrei.
+- **K fertig (07.12.2026):** Fertigungstechnik jetzt 58 Kacheln, 255 Fragen: `ft-06` Schleifen/Honen/Läppen (7), `ft-07` Abtragen mit Übung 4 (6), `ft-08` Umformen (8), dazu `v5-6` Rechnen aus Übung 3 (eigenes SVG `ft-05-rechnen.svg`). `public/studienkurse.bin` ist jetzt **10,2 MB** (vorher 8,0). Hilfsskripte im Scratchpad: Folien mit Prozent-Raster (`raster.py`) und Kontaktbogen (`kontakt.py`); nicht im Repo.
 - **Fortschrittsleiste (07.12.2026):** Schilder werden nie mehr gestaucht. Passen nicht alle hinein, wandert ein Ausschnitt mit dem aktuellen Schritt mit, die Ränder blenden aus ([progressbar.ts](src/lib/progressbar.ts)). Kein Zähler (Wunsch des Nutzers).
 - **H fertig:** Lernzeit heute (Karte, Wissensbank, Ende der Sitzung; abgebrochene Kacheln zählen jetzt mit). Kompass dreht je Antippen 90° im Uhrzeigersinn (N = Norden). „Erneut lernen“ (Modus `relearn`, zählt wie Wiederholung) und „Nur lesen“ im Kursblatt; geschätzte Dauer je Kachel (`tileStats().minutes`, 180 Wörter/min + 25 s je Frage). Fragen ohne Gedächtnis-Stand in fertigen Kacheln kommen **nicht** mehr sofort in die Wiederholung: Kachel zeigt „Neu ergänzt“ (`addedQuestions` in model.ts), „Schlau lernen“ und Kursblatt schlagen sie vor neuen Kacheln vor.
 - **I fertig:** Großansicht für Bilder ([ImageViewer.tsx](src/components/session/ImageViewer.tsx), Rechnung in [zoom.ts](src/lib/zoom.ts)): Zwei-Finger-Zoom, Doppeltippen, Mausrad, Escape. Im Firefox geprüft, Touch-Gesten noch nicht auf dem iPhone. `bauen.mjs` nimmt jpg, png, svg, webp. 8 zu knapp geschnittene Folienbilder neu geschnitten (`kurse/werkzeuge/neu_zuschneiden.py`).
@@ -57,6 +58,8 @@ Den Auftrag beschreibt [PLAN.md](PLAN.md). Die ausführlichen Berichte aller erl
 - **Zeilenenden:** `.gitattributes` erzwingt LF; `*.bin` ist binär.
 
 ## Als Nächstes
+- **Phase L (Konstruktion) und M (ABWL)** nach PLAN.md, Erweiterung 07.12.2026. Unterlagen schon ausgelesen in `kurse/extrakt/` (`10-ws2627-…`, `11-ws2617-…`, `9-ws2627-…`, `abwl-4-…`, `abwl-5-…`).
+- **Größe der Studienkurse:** Umstieg auf WebP vorgeschlagen (alle 210 Bilder: 10,9 auf 6,8 MB, etwa 37 % weniger); Entscheidung des Nutzers offen.
 - **Phase J fortsetzen:** ABWL (27 Kacheln, nur 1 Bild!), danach die eingebauten Kurse Webdesign, World Wide Web, Lernen lernen (dort nur eigene SVG-Schaubilder oder frei lizenzierte Bilder). Vorgehen je Vorlesung: `uebersicht.mjs`, Folien als Übersicht ansehen, Bilder mit `bild.py` schneiden und im Kontaktbogen prüfen, Plan-JSON schreiben, `ausbau.mjs`, `bauen.mjs`, zuletzt `verschluesseln.mjs`.
 - **Größe beobachten:** `public/studienkurse.bin` ist 8,0 MB (vorher 1,7 MB). Alle ko- und ft-Bilder sind mit JPEG-Qualität 60 neu gespeichert, `bild.py` speichert jetzt mit 60. Nächster Hebel, falls nötig: 900 px Breite.
 - **Auf dem iPhone testen:** Bild-Großansicht (zwei Finger, Doppeltippen, Wischen dahinter), Kompass, „Erneut lernen“, „Neu ergänzt“ bei Konstruktion.
