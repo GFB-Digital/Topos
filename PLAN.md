@@ -151,3 +151,11 @@ Rückmeldungen des Nutzers vom iPhone. Freigegeben am 03.12.2026, alle Phasen oh
 - **H – App:** Lernzeit heute (Karte, Wissensbank, Ende der Sitzung). Kompass dreht bei jedem Antippen um 90° im Uhrzeigersinn (N am PC = Norden). „Erneut lernen“ für fertige Kacheln: ganze Kachel mit Fragen, die Antworten zählen wie eine Wiederholung, nichts wird zurückgesetzt. Bekommt eine fertige Kachel neue Fragen, heißt sie „Neu ergänzt“; diese Fragen kommen erst nach dem erneuten Lernen in die Wiederholung.
 - **I – Bilder:** Bild antippen = Großansicht mit Zoom (zwei Finger, Doppeltippen, verschieben). SVG und PNG in den Studienkursen. Abgeschnittene Folienbilder neu zuschneiden.
 - **J – Inhalte:** Kacheln 400 bis 800 Wörter (3 bis 7 Minuten), Seiten 100 bis 200 Wörter, 3 bis 6 Seiten; Richtwert, der Stoff entscheidet. Über die Folien hinaus gesichertes Lehrbuchwissen, maßvoll; die Folien bleiben die Grundlage. Fragen prüfen die Bedeutung, nicht Merkbilder. Mindestens ein Bild je Kachel, wo es etwas zeigt (Folienausschnitt, eigenes SVG-Schaubild; öffentliche Kurse nur eigene oder frei lizenzierte Bilder). Pilot: Konstruktion „Strategie, Organisation, Methodik“.
+
+## Erweiterung (07.12.2026): Neue Vorlesungen in die Studienkurse
+
+Neue Unterlagen im Studium-Ordner (Stand 07.12.2026). Freigegeben vom Nutzer, ein Fach je Phase, Reihenfolge nach Vorschlag.
+- **K – Fertigungstechnik:** V6 Schleifen, Honen, Läppen; V7 Abtragen (EDM, ECM, TEM) mit Übung 4; V8 Umformen. Musterlösung Übung 3 in V5 einarbeiten (Rechenkachel, Ergänzungen).
+- **L – Konstruktion:** V10 Maschinenelemente (Schrauben, Lager), V11 Qualitätssicherung (Testarten, FMEA), Übungsblatt Pumpenkolben als Anwendungskachel und neue Fragen in V5, V7, V8.
+- **M – ABWL:** Themenblock 4 Innovationsmanagement, Themenblock 5 Organisation. Die 27 alten ABWL-Kacheln (Phase J) erst danach.
+- Später: Webdesign (CSS-Variablen und Animation, Barrierefreiheit, Labor 9).
