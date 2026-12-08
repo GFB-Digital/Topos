@@ -3,7 +3,8 @@
 Aktueller Stand, wichtiges Wissen für die Arbeit, Entscheidungen und nächste Schritte. Wird nach jeder Phase aktualisiert.
 Den Auftrag beschreibt [PLAN.md](PLAN.md). Die ausführlichen Berichte aller erledigten Phasen (1 bis 15, A bis G, Nachlesen, Studienkurse) stehen in [FORTSCHRITT-ARCHIV.md](FORTSCHRITT-ARCHIV.md); die Datei wird nicht automatisch geladen, nur bei Bedarf nachlesen.
 
-**Stand (07.12.2026):** Phasen H und I fertig, Phase J (Inhalte ausbauen) teilweise (siehe PLAN.md, Erweiterung 03.12.2026). **Phasen K (Fertigungstechnik V6 bis V8) und L (Konstruktion V9 bis V11) fertig**, M (ABWL) folgt (Erweiterung 07.12.2026). Tests: 210, `npm run build` fehlerfrei.
+**Stand (08.12.2026):** Phasen H und I fertig, Phase J (Inhalte ausbauen) teilweise (siehe PLAN.md, Erweiterung 03.12.2026). **Phasen K, L und M fertig** (Erweiterung 07.12.2026: alle neuen Vorlesungen eingebaut). Tests: 210, `npm run build` fehlerfrei. `public/studienkurse.bin` **9,0 MB**.
+- **M fertig (08.12.2026):** ABWL jetzt 37 Kacheln, 113 Fragen: `bwl-04` Innovationsmanagement (5: Kondratieff und Ziele, Theorie bis Innovation, S-Kurve/Timing/Technologiebeschaffung, Projektstruktur und Simultaneous Engineering, Ideen und Innovationskultur), `bwl-05` Organisation (5: Gutenberg und Leitungsspanne, funktional/divisional, Matrix/Tensor/Holding, Order-to-Cash mit IKS, Prozessgestaltung und Operatoren). Erklärungen aus Vahs/Schäfer-Kunz Kap. 14 und 7 (Buch `Buch_Einführung_in_die_Betriebswirtschaftslehre.pdf`, PDF-Seite = gedruckte Seite + 40). Rote Fragestempel auf Folien wurden beim Schneiden weiß übermalt (Skript `bild_weiss.py` im Scratchpad, Prinzip wie `neu_zuschneiden.py`).
 - **L fertig (08.12.2026):** Konstruktion jetzt 31 Kacheln, 157 Fragen: `ko-09` Anwendung Pumpenkolben (2), `ko-10` Gewinde, Schrauben, Zugfeder-Rechnung, Lager (4), `ko-11` Testen und FMEA (2), dazu 7 Pumpenkolben-Varianten an alten Fragen (Varianten lösen kein „Neu ergänzt“ aus). **Klausur Konstruktion laut Semesterplan am 17.12.2026.**
 - **WebP (08.12.2026):** alle Studienkurs-Bilder WebP Qualität 70, `bild.py` speichert WebP. `public/studienkurse.bin` jetzt **8,3 MB** (mit K und L; ohne WebP wären es rund 11,3 MB).
 - **K fertig (07.12.2026):** Fertigungstechnik jetzt 58 Kacheln, 255 Fragen: `ft-06` Schleifen/Honen/Läppen (7), `ft-07` Abtragen mit Übung 4 (6), `ft-08` Umformen (8), dazu `v5-6` Rechnen aus Übung 3 (eigenes SVG `ft-05-rechnen.svg`). `public/studienkurse.bin` ist jetzt **10,2 MB** (vorher 8,0). Hilfsskripte im Scratchpad: Folien mit Prozent-Raster (`raster.py`) und Kontaktbogen (`kontakt.py`); nicht im Repo.
@@ -60,9 +61,9 @@ Den Auftrag beschreibt [PLAN.md](PLAN.md). Die ausführlichen Berichte aller erl
 - **Zeilenenden:** `.gitattributes` erzwingt LF; `*.bin` ist binär.
 
 ## Als Nächstes
-- **Phase M (ABWL)** nach PLAN.md, Erweiterung 07.12.2026: Themenblock 4 Innovationsmanagement und 5 Organisation, schon ausgelesen in `kurse/extrakt/` (`abwl-4-…`, `abwl-5-…`). Danach die 27 alten ABWL-Kacheln (Phase J).
+- **Webdesign (später, PLAN.md):** neue Vorlesungen 09 CSS-Variablen, Transform, Animation, Transition und 10 Barrierefreiheit (schon ausgelesen in `kurse/extrakt/09-var-…` und `10-accessibility`) sowie Labor 9 im Webdesign-Ordner. Danach Phase J für die 27 alten ABWL-Kacheln.
 - **Phase J fortsetzen:** ABWL (27 Kacheln, nur 1 Bild!), danach die eingebauten Kurse Webdesign, World Wide Web, Lernen lernen (dort nur eigene SVG-Schaubilder oder frei lizenzierte Bilder). Vorgehen je Vorlesung: `uebersicht.mjs`, Folien als Übersicht ansehen, Bilder mit `bild.py` schneiden und im Kontaktbogen prüfen, Plan-JSON schreiben, `ausbau.mjs`, `bauen.mjs`, zuletzt `verschluesseln.mjs`.
-- **Größe beobachten:** `public/studienkurse.bin` ist 8,3 MB (Bilder WebP Qualität 70). Nächster Hebel, falls nötig: 900 px Breite.
+- **Größe beobachten:** `public/studienkurse.bin` ist 9,0 MB (Bilder WebP Qualität 70). Nächster Hebel, falls nötig: 900 px Breite.
 - **Auf dem iPhone testen:** Bild-Großansicht (zwei Finger, Doppeltippen, Wischen dahinter), Kompass, „Erneut lernen“, „Neu ergänzt“ bei Konstruktion.
 - **Varianten beobachten:** Bei „Wissen stärken“ prüfen, ob die Varianten fachlich passen; unpassende melden.
 - **Webdesign weiter ausbauen:** neue Vorlesungen und Labore als Kacheln (Regeln in [CLAUDE.md](CLAUDE.md)), JavaScript, sobald es drankommt.
