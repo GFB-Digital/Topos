@@ -11,7 +11,10 @@ import type {
   ImageRef,
   OrderStep,
   QuestionStep,
+  QuestionShape,
   RecallStep,
+  SortItem,
+  SortStep,
   Step,
   TextStep,
   Tile,
@@ -25,7 +28,7 @@ export type ParseOutcome =
 /** Mehr Fehler auf einmal zu zeigen wäre unübersichtlich */
 export const MAX_ERRORS = 25
 
-const STEP_TYPES = '"text", "choice", "binary", "truefalse", "cloze", "recall" oder "order"'
+const STEP_TYPES = '"text", "choice", "binary", "truefalse", "cloze", "recall", "order" oder "sort"'
 
 /** Ab so vielen Wörtern gibt es einen Hinweis, dass eine Leseseite lang ist */
 export const LONG_PAGE_WORDS = 220
@@ -249,6 +252,8 @@ function ownTexts(step: Step): string[] {
       return [step.question, step.answer, step.explanation ?? '']
     case 'order':
       return [step.question, ...step.items, step.explanation ?? '']
+    case 'sort':
+      return [step.question, ...step.groups, ...step.items.map((item) => item.text), step.explanation ?? '']
     default:
       return [step.question, ...step.options, step.explanation ?? '']
   }
@@ -405,14 +410,84 @@ function validateStepFields(value: unknown, where: string, ctx: Context): Step |
       ctx.errors.push(`${where}: In „items“ kommt ein Eintrag doppelt vor – die Reihenfolge wäre nicht eindeutig.`)
       return null
     }
-    if (question === null) return null
+    const shape = validateShape(value.shape, where, ctx)
+    if (question === null || shape === null) return null
     const step: OrderStep = { type, question, items: clean }
+    if (shape) step.shape = shape
+    if (explanation) step.explanation = explanation
+    return step
+  }
+
+  if (type === 'sort') {
+    const question = f.required('question', 'Die Aufgabe')
+    const explanation = f.optional('explanation')
+    const groups = validateGroups(value.groups, where, ctx)
+    const items = groups ? validateSortItems(value.items, groups.length, where, ctx) : null
+    const shape = validateShape(value.shape, where, ctx)
+    if (question === null || !groups || !items || shape === null) return null
+    const step: SortStep = { type, question, groups, items }
+    if (shape) step.shape = shape
     if (explanation) step.explanation = explanation
     return step
   }
 
   ctx.errors.push(`${where}: Unbekannter Typ „${String(type)}“. Erlaubt sind ${STEP_TYPES}.`)
   return null
+}
+
+/** „shape“: fehlt (undefined), "pyramid" oder Fehler (null) */
+function validateShape(value: unknown, where: string, ctx: Context): QuestionShape | undefined | null {
+  if (isEmpty(value)) return undefined
+  if (value === 'pyramid') return value
+  ctx.errors.push(`${where}: „shape“ kann nur "pyramid" sein (oder weglassen).`)
+  return null
+}
+
+/** Zuordnen: 2 bis 6 verschiedene Gruppen */
+function validateGroups(value: unknown, where: string, ctx: Context): string[] | null {
+  if (!Array.isArray(value) || value.length < 2 || value.length > 6) {
+    ctx.errors.push(`${where}: „groups“ muss eine Liste mit 2 bis 6 Gruppen sein.`)
+    return null
+  }
+  const bad = value.findIndex((group) => !isText(group))
+  if (bad >= 0) {
+    ctx.errors.push(`${where}: Gruppe ${bad + 1} in „groups“ ist leer oder kein Text.`)
+    return null
+  }
+  const clean = (value as string[]).map((group) => group.trim())
+  if (new Set(clean).size !== clean.length) {
+    ctx.errors.push(`${where}: In „groups“ kommt eine Gruppe doppelt vor.`)
+    return null
+  }
+  return clean
+}
+
+/** Zuordnen: 3 bis 8 verschiedene Einträge, jeder mit der Nummer seiner Gruppe */
+function validateSortItems(value: unknown, groupCount: number, where: string, ctx: Context): SortItem[] | null {
+  if (!Array.isArray(value) || value.length < 3 || value.length > 8) {
+    ctx.errors.push(`${where}: „items“ muss eine Liste mit 3 bis 8 Einträgen sein, z. B. { "text": "…", "group": 0 }.`)
+    return null
+  }
+  const items: SortItem[] = []
+  for (const [i, item] of value.entries()) {
+    if (!isObject(item) || !isText(item.text)) {
+      ctx.errors.push(`${where}: Eintrag ${i + 1} in „items“ braucht einen Text in „text“.`)
+      return null
+    }
+    const group = item.group
+    if (typeof group !== 'number' || !Number.isInteger(group) || group < 0 || group >= groupCount) {
+      ctx.errors.push(
+        `${where}: Eintrag ${i + 1} in „items“: „group“ muss die Nummer einer Gruppe sein (0 bis ${groupCount - 1}). Die Zählung beginnt bei 0.`,
+      )
+      return null
+    }
+    items.push({ text: item.text.trim(), group })
+  }
+  if (new Set(items.map((item) => item.text)).size !== items.length) {
+    ctx.errors.push(`${where}: In „items“ kommt ein Eintrag doppelt vor.`)
+    return null
+  }
+  return items
 }
 
 function validateTile(

@@ -3,9 +3,11 @@ import { CLOZE_GAP } from '../../lib/importer.ts'
 import {
   correctLabel,
   correctValue,
+  orderCorrect,
   questionChoices,
   questionText,
   shuffledIndices,
+  sortCorrect,
   stripMarkup,
   type Choice,
 } from '../../lib/model.ts'
@@ -13,6 +15,8 @@ import type { QuestionStep } from '../../lib/types.ts'
 import { isOnButton, useKeydown } from '../../lib/useKeydown.ts'
 import { Icon } from '../Icon.tsx'
 import { InlineText, RichText } from '../RichText.tsx'
+import { sideBySide } from '../../lib/pyramid.ts'
+import { Levels, type LevelView } from './Levels.tsx'
 
 interface Result {
   correct: boolean
@@ -26,6 +30,8 @@ export interface QuestionSnapshot {
   result: Result
   revealed: boolean
   picked: number[]
+  /** Zuordnen: Gruppe je Eintrag (-1 = noch nicht einsortiert) */
+  placement?: number[]
 }
 
 const KIND_LABEL: Record<QuestionStep['type'], string> = {
@@ -35,6 +41,7 @@ const KIND_LABEL: Record<QuestionStep['type'], string> = {
   cloze: 'Lückentext',
   recall: 'Karteikarte',
   order: 'Reihenfolge',
+  sort: 'Zuordnen',
 }
 
 /** Wischweg (px), ab dem bei Entweder-oder eine Antwort gewählt ist */
@@ -78,15 +85,21 @@ export function QuestionCard({
       saved?.order ??
       (step.type === 'order'
         ? scrambled(step.items.length)
-        : step.type === 'truefalse' || step.type === 'recall'
-          ? []
-          : shuffledIndices(step.options.length)),
+        : step.type === 'sort'
+          ? shuffledIndices(step.items.length)
+          : step.type === 'truefalse' || step.type === 'recall'
+            ? []
+            : shuffledIndices(step.options.length)),
   )
   const [result, setResult] = useState<Result | null>(saved?.result ?? null)
   /** Karteikarte: Antwort aufgedeckt */
   const [revealed, setRevealed] = useState(saved?.revealed ?? false)
   /** Reihenfolge: bisher gewählte Einträge (Nummern aus `items`) */
   const [picked, setPicked] = useState<number[]>(saved?.picked ?? [])
+  /** Zuordnen: Gruppe je Eintrag; `picked` hält dazu die Reihenfolge des Einsortierens */
+  const [placement, setPlacement] = useState<number[]>(
+    () => saved?.placement ?? (step.type === 'sort' ? step.items.map(() => -1) : []),
+  )
   const feedbackRef = useRef<HTMLDivElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -97,7 +110,7 @@ export function QuestionCard({
   const finish = (next: Result, revealedNow = revealed) => {
     if (result) return
     setResult(next)
-    onAnswer(next.correct, { order, result: next, revealed: revealedNow, picked })
+    onAnswer(next.correct, { order, result: next, revealed: revealedNow, picked, placement })
     if (exam) onNext()
   }
 
@@ -112,7 +125,7 @@ export function QuestionCard({
   }, [result])
 
   // ---- Fragen mit vorgegebenen Antworten ----
-  const optionStep = step.type === 'recall' || step.type === 'order' ? null : step
+  const optionStep = step.type === 'recall' || step.type === 'order' || step.type === 'sort' ? null : step
   const choices = optionStep ? questionChoices(optionStep, order) : []
   const correct = optionStep ? correctValue(optionStep) : -1
   const decide = (selected: number | null) => finish({ selected, correct: selected !== null && selected === correct })
@@ -130,7 +143,23 @@ export function QuestionCard({
   const unpick = (item: number) => {
     if (!result) setPicked(picked.filter((p) => p !== item))
   }
-  const checkOrder = () => finish({ selected: 1, correct: picked.every((item, position) => item === position) })
+  const checkOrder = () => step.type === 'order' && finish({ selected: 1, correct: orderCorrect(step, picked) })
+
+  // ---- Zuordnen ----
+  /** nächste Karte vom Stapel */
+  const current = step.type === 'sort' ? order.find((item) => placement[item] === -1) : undefined
+  const sortDone = step.type === 'sort' && current === undefined
+  const place = (group: number) => {
+    if (result || current === undefined) return
+    setPlacement(placement.map((g, i) => (i === current ? group : g)))
+    setPicked([...picked, current])
+  }
+  const takeBack = (item: number) => {
+    if (result) return
+    setPlacement(placement.map((g, i) => (i === item ? -1 : g)))
+    setPicked(picked.filter((p) => p !== item))
+  }
+  const checkSort = () => step.type === 'sort' && finish({ selected: 1, correct: sortCorrect(step, placement) })
 
   const giveUp = () => {
     setRevealed(true)
@@ -161,6 +190,15 @@ export function QuestionCard({
       } else if (event.key === 'Enter' && orderDone && !isOnButton(event)) {
         event.preventDefault()
         checkOrder()
+      }
+    } else if (step.type === 'sort') {
+      if (/^[1-9]$/.test(event.key) && Number(event.key) <= step.groups.length) {
+        place(Number(event.key) - 1)
+      } else if (event.key === 'Backspace' && picked.length > 0) {
+        takeBack(picked[picked.length - 1])
+      } else if (event.key === 'Enter' && sortDone && !isOnButton(event)) {
+        event.preventDefault()
+        checkSort()
       }
     } else if (step.type === 'binary' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault()
@@ -245,9 +283,25 @@ export function QuestionCard({
     )
   } else if (step.type === 'order') {
     const rest = order.filter((item) => !picked.includes(item))
+    const items = step.items
+    const levels: LevelView[] = items.map((_, position) => {
+      const item = picked[position]
+      return {
+        label: item === undefined ? '' : <InlineText text={items[item]} />,
+        state: item === undefined ? 'empty' : !result ? 'idle' : item === position ? 'correct' : 'wrong',
+        ariaLabel:
+          item === undefined
+            ? `Stufe ${position + 1} von unten, noch frei`
+            : `Stufe ${position + 1}: ${stripMarkup(items[item])}, wieder entfernen`,
+        onTap: item === undefined || result ? undefined : () => unpick(item),
+      }
+    })
     body = (
       <>
         <h2 className="q-title"><RichText text={step.question} /></h2>
+        {step.shape === 'pyramid' ? (
+          <Levels shape="pyramid" levels={levels} />
+        ) : (
         <ol className="q-order" aria-label="Deine Reihenfolge">
           {step.items.map((_, position) => {
             const item = picked[position]
@@ -271,6 +325,7 @@ export function QuestionCard({
             )
           })}
         </ol>
+        )}
         {rest.length > 0 && !result && (
           <div className="q-options q-options--chips">
             {rest.map((item) => (
@@ -280,7 +335,72 @@ export function QuestionCard({
             ))}
           </div>
         )}
-        {!result && <p className="q-hint">Tippe die Einträge in der richtigen Reihenfolge an.</p>}
+        {!result && (
+          <p className="q-hint">
+            {step.shape === 'pyramid'
+              ? 'Tippe die Einträge an. Die Pyramide wächst von unten nach oben.'
+              : 'Tippe die Einträge in der richtigen Reihenfolge an.'}
+          </p>
+        )}
+      </>
+    )
+  } else if (step.type === 'sort') {
+    const levels: LevelView[] = step.groups.map((group, g) => {
+      const inside = picked.filter((item) => placement[item] === g)
+      return {
+        label: (
+          <span className="q-level-group">
+            <InlineText text={group} />
+          </span>
+        ),
+        chips: inside.length > 0 && (
+          <span className="q-level-chips">
+            {inside.map((item) => {
+              const state = !result ? 'idle' : step.items[item].group === g ? 'correct' : 'wrong'
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  className="q-chip"
+                  data-state={state}
+                  disabled={result !== null}
+                  aria-label={`${stripMarkup(step.items[item].text)}, zurück auf den Stapel`}
+                  onClick={() => takeBack(item)}
+                >
+                  <InlineText text={step.items[item].text} />
+                  {state === 'correct' && <Icon name="check" size={14} />}
+                  {state === 'wrong' && <Icon name="close" size={14} />}
+                </button>
+              )
+            })}
+          </span>
+        ),
+        state: 'idle',
+        ariaLabel: current === undefined ? stripMarkup(group) : `Hierher einsortieren: ${stripMarkup(group)}`,
+        onTap: current === undefined || result ? undefined : () => place(g),
+      }
+    })
+    const left = order.filter((item) => placement[item] === -1).length
+    body = (
+      <>
+        <h2 className="q-title"><RichText text={step.question} /></h2>
+        <Levels shape={step.shape} columns={sideBySide(step)} levels={levels} />
+        {!result && current !== undefined && (
+          <div className="q-stack" data-more={left > 1 ? (left > 2 ? 2 : 1) : 0}>
+            <div key={current} className="q-stack-card" aria-live="polite">
+              <RichText text={step.items[current].text} />
+            </div>
+          </div>
+        )}
+        {!result && (
+          <p className="q-hint">
+            {current !== undefined
+              ? step.shape === 'pyramid'
+                ? 'Tippe die Stufe an, zu der die Karte gehört.'
+                : 'Tippe die Gruppe an, zu der die Karte gehört.'
+              : 'Alles einsortiert. Ein Kärtchen antippen legt es zurück.'}
+          </p>
+        )}
       </>
     )
   } else if (step.type === 'binary') {
@@ -340,9 +460,28 @@ export function QuestionCard({
         {result && !exam && (
           <div ref={feedbackRef} className="q-feedback" role="status">
             <p className="q-feedback-title">{feedbackTitle}</p>
+            {!result.correct && step.type === 'sort' && (
+              <div className="q-feedback-solution">
+                <p>So gehört es:</p>
+                <ul className="q-solution-list q-solution-sort">
+                  {(step.shape === 'pyramid' ? [...step.groups.keys()].reverse() : [...step.groups.keys()]).map((g) => (
+                    <li key={g}>
+                      <strong><InlineText text={step.groups[g]} /></strong>
+                      {': '}
+                      {step.items.filter((item) => item.group === g).map((item, k) => (
+                        <span key={k}>
+                          {k > 0 && ', '}
+                          <InlineText text={item.text} />
+                        </span>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {!result.correct && step.type === 'order' && (
               <div className="q-feedback-solution">
-                <p>Richtige Reihenfolge:</p>
+                <p>{step.shape === 'pyramid' ? 'Richtig ist, von unten nach oben:' : 'Richtige Reihenfolge:'}</p>
                 <ol className="q-solution-list">
                   {step.items.map((item, i) => (
                     <li key={i}>
@@ -352,7 +491,7 @@ export function QuestionCard({
                 </ol>
               </div>
             )}
-            {!result.correct && step.type !== 'recall' && step.type !== 'order' && (
+            {!result.correct && step.type !== 'recall' && step.type !== 'order' && step.type !== 'sort' && (
               <p className="q-feedback-solution">
                 {step.type === 'truefalse' ? (
                   correctLabel(step)
@@ -392,8 +531,13 @@ export function QuestionCard({
               Weiß ich nicht
             </button>
           )}
-          {step.type === 'order' && !result ? (
-            <button type="button" className="q-btn q-btn--next" disabled={!orderDone} onClick={checkOrder}>
+          {(step.type === 'order' || step.type === 'sort') && !result ? (
+            <button
+              type="button"
+              className="q-btn q-btn--next"
+              disabled={step.type === 'order' ? !orderDone : !sortDone}
+              onClick={step.type === 'order' ? checkOrder : checkSort}
+            >
               Prüfen
             </button>
           ) : (

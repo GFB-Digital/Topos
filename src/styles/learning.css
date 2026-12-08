@@ -1400,6 +1400,212 @@
   color: #fff;
 }
 
+/* Stufen für Reihenfolge und Zuordnen: Fächer untereinander oder Pyramide (Stufe 0 unten) */
+.q-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.q-levels--pyramid {
+  container-type: inline-size;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 3px;
+}
+
+.q-level {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 3.1rem;
+  border-radius: 16px;
+  background: #fff;
+  color: #2b2a33;
+}
+
+.q-levels--pyramid .q-level {
+  width: var(--level-width);
+  border-radius: 0;
+  clip-path: polygon(var(--level-inset) 0, calc(100% - var(--level-inset)) 0, 100% 100%, 0 100%);
+}
+
+.q-level[data-state='empty'] {
+  background: rgb(0 0 0 / 0.14);
+}
+
+.q-level[data-state='correct'] {
+  background: #e3f4e9;
+  color: #1d7a45;
+}
+
+.q-level[data-state='wrong'] {
+  background: #fdeedd;
+  color: #a35300;
+}
+
+.q-level-hit {
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.q-level-hit:disabled {
+  cursor: default;
+}
+
+.q-level-hit:active:not(:disabled) {
+  background: color-mix(in srgb, var(--course) 14%, transparent);
+}
+
+.q-level-hit:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--course) 70%, #000);
+  outline-offset: -3px;
+}
+
+.q-level-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  font-family: var(--font-text);
+  font-size: calc(1rem * var(--font-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: break-word;
+  pointer-events: none;
+}
+
+/* In der Pyramide läuft der Text nicht in die Schrägen, die Schrift passt sich der Breite an */
+.q-levels--pyramid .q-level-body {
+  padding-inline: calc(var(--level-inset) + 0.35rem);
+  font-size: min(calc(1rem * var(--font-scale)), calc(4.7cqi * var(--font-scale)));
+}
+
+/* Beim Zuordnen: Gruppenname klein über den eingesetzten Kärtchen */
+.q-level-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.q-level-group {
+  color: color-mix(in srgb, var(--course) 80%, #000);
+  font-size: 0.9em;
+  font-weight: 800;
+}
+
+.q-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.3rem 0.6rem;
+  border: none;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--course) 16%, #fff);
+  color: #2b2a33;
+  font-family: var(--font-text);
+  font-size: 0.86em;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.q-chip:disabled {
+  cursor: default;
+}
+
+.q-chip[data-state='correct'] {
+  background: #d3eedd;
+  color: #1d7a45;
+}
+
+.q-chip[data-state='wrong'] {
+  background: #fbe0c4;
+  color: #a35300;
+}
+
+/* Zuordnen ohne Pyramide: Fächer als Ablagefläche, bei zwei Gruppen mit kurzen Wörtern nebeneinander */
+.q-levels:not(.q-levels--pyramid) .q-level {
+  min-height: 3.6rem;
+  background: rgb(0 0 0 / 0.12);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.4);
+  color: #fff;
+}
+
+.q-levels:not(.q-levels--pyramid) .q-level-group {
+  color: #fff;
+}
+
+.q-levels:not(.q-levels--pyramid) .q-chip:not([data-state='correct'], [data-state='wrong']) {
+  background: #fff;
+}
+
+.q-levels--columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.q-levels--columns .q-level {
+  min-height: 6.5rem;
+}
+
+.q-levels--columns .q-level-body {
+  justify-content: flex-start;
+}
+
+/* Stapel: die nächste Karte, dahinter angedeutet die übrigen */
+.q-stack {
+  padding-bottom: 0.6rem;
+}
+
+.q-stack-card {
+  padding: 0.9rem 1.1rem;
+  border-radius: 18px;
+  background: #fff;
+  color: #2b2a33;
+  font-family: var(--font-text);
+  font-size: calc(1.05rem * var(--font-scale));
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.12);
+  animation: step-in 0.2s ease both;
+}
+
+.q-stack[data-more='1'] .q-stack-card {
+  box-shadow:
+    0 3px 0 rgb(0 0 0 / 0.12),
+    0 9px 0 -3px rgb(255 255 255 / 0.5);
+}
+
+.q-stack[data-more='2'] .q-stack-card {
+  box-shadow:
+    0 3px 0 rgb(0 0 0 / 0.12),
+    0 9px 0 -3px rgb(255 255 255 / 0.5),
+    0 15px 0 -6px rgb(255 255 255 / 0.3);
+}
+
 /* Ein einzelner Knopf (Prüfung) nimmt die ganze Breite */
 .q-actions > :only-child {
   grid-column: 1 / -1;
@@ -1425,6 +1631,15 @@
 
 .q-feedback-solution {
   font-weight: 700;
+}
+
+/* Lösung beim Zuordnen: Gruppe fett, Einträge normal */
+.q-solution-sort li {
+  font-weight: 500;
+}
+
+.q-solution-sort strong {
+  font-weight: 800;
 }
 
 .q-feedback-again {

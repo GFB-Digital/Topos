@@ -238,6 +238,48 @@ describe('Fehler verständlich melden', () => {
     assert.ok(errors.some((e) => /Schritt 4 \(Frage\): Eintrag 2 in „items“ ist leer/.test(e)))
   })
 
+  it('liest Zuordnen und Pyramide', () => {
+    const steps = [
+      { type: 'text', text: 'Seite.' },
+      {
+        type: 'sort',
+        question: ' Ordne zu. ',
+        groups: ['Unten', ' Oben '],
+        items: [{ text: 'Brot', group: 0 }, { text: ' Wasser ', group: 0 }, { text: 'Ruhm', group: 1 }],
+        shape: 'pyramid',
+      },
+      { type: 'order', question: 'Von unten nach oben:', items: ['a', 'b', 'c'], shape: 'pyramid' },
+    ]
+    const result = parseCourses(json(course({ tiles: [tile({ steps })] })))
+    assert.ok(result.ok, result.ok ? '' : result.errors.join('\n'))
+    const [, sort, order] = result.courses[0].tiles[0].steps
+    assert.deepEqual(sort, {
+      type: 'sort',
+      question: 'Ordne zu.',
+      groups: ['Unten', 'Oben'],
+      items: [{ text: 'Brot', group: 0 }, { text: 'Wasser', group: 0 }, { text: 'Ruhm', group: 1 }],
+      shape: 'pyramid',
+    })
+    assert.equal(order.type === 'order' && order.shape, 'pyramid')
+  })
+
+  it('prüft Zuordnen', () => {
+    const items = [{ text: 'a', group: 0 }, { text: 'b', group: 1 }, { text: 'c', group: 0 }]
+    const steps = [
+      { type: 'sort', question: 'Ordne.', groups: ['Eins'], items },
+      { type: 'sort', question: 'Ordne.', groups: ['Eins', 'Zwei'], items: [...items.slice(0, 2), { text: 'c', group: 2 }] },
+      { type: 'sort', question: 'Ordne.', groups: ['Eins', 'Zwei'], items: [...items, { text: 'a', group: 1 }] },
+      { type: 'sort', question: 'Ordne.', groups: ['Eins', 'Zwei'], items, shape: 'kreis' },
+      { type: 'sort', question: 'Ordne.', groups: ['Eins', 'Zwei'], items: items.slice(0, 2) },
+    ]
+    const errors = errorsOf(json(course({ tiles: [tile({ steps })] })))
+    assert.ok(errors.some((e) => /Schritt 1 \(Frage\): „groups“ muss eine Liste mit 2 bis 6/.test(e)), errors.join('\n'))
+    assert.ok(errors.some((e) => /Schritt 2 \(Frage\): Eintrag 3 in „items“: „group“ muss die Nummer/.test(e)))
+    assert.ok(errors.some((e) => /Schritt 3 \(Frage\): In „items“ kommt ein Eintrag doppelt vor/.test(e)))
+    assert.ok(errors.some((e) => /Schritt 4 \(Frage\): „shape“ kann nur "pyramid" sein/.test(e)))
+    assert.ok(errors.some((e) => /Schritt 5 \(Frage\): „items“ muss eine Liste mit 3 bis 8/.test(e)))
+  })
+
   it('prüft Entweder-oder und Lückentext', () => {
     const steps = [
       { type: 'binary', question: 'F?', options: ['a', 'b', 'c'], answer: 0 },

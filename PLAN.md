@@ -159,3 +159,9 @@ Neue Unterlagen im Studium-Ordner (Stand 07.12.2026). Freigegeben vom Nutzer, ei
 - **L – Konstruktion:** V10 Maschinenelemente (Schrauben, Lager), V11 Qualitätssicherung (Testarten, FMEA), Übungsblatt Pumpenkolben als Anwendungskachel und neue Fragen in V5, V7, V8.
 - **M – ABWL:** Themenblock 4 Innovationsmanagement, Themenblock 5 Organisation. Die 27 alten ABWL-Kacheln (Phase J) erst danach.
 - Später: Webdesign (CSS-Variablen und Animation, Barrierefreiheit, Labor 9).
+
+## Erweiterung (08.12.2026): Zuordnen und Pyramide
+
+Wunsch des Nutzers: Bedürfnisse wirklich in eine Pyramide einordnen statt eine Liste zu ordnen. Freigegeben mit seinen Entscheidungen: beide Bausteine, Prüfen erst am Ende, gleich auch in andere Kacheln einbauen.
+- **N – App:** Reihenfolge mit `"shape": "pyramid"` (Plätze als Pyramide, erster Eintrag unten). Neuer Fragetyp **Zuordnen** (`sort`): Gruppen und Einträge, eine Karte nach der anderen antippend einsortieren, Kärtchen antippen legt es zurück, gewertet am Ende als Ganzes. Als Pyramide oder als Fächer. Antippen statt Ziehen, keine Bibliothek.
+- **Inhalte:** Maslow als Pyramide, dazu Zuordnen-Fragen in allen drei Studienkursen.

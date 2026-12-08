@@ -77,7 +77,7 @@ Nach einer Sitzung siehst du die betroffenen Säulen wachsen. Die Zeichen in ein
 4. **Falsch beantwortete Fragen** (auch „Weiß ich nicht“) werden hinten angehängt und kommen so lange wieder, bis sie sitzen. Oben rechts zeigt ein oranges Schild, wie viele noch offen sind.
 5. **Zurückblättern:** Finger von links nach rechts wischen (oder der Pfeil oben) zeigt die vorherige Seite oder Frage. Beantwortete Fragen lassen sich nur ansehen, nicht neu beantworten. In Prüfungen gibt es kein Zurück.
 
-**Fragetypen:** Auswahl, Entweder-oder (eine Antwort oben, eine unten – tippen oder wischen), Richtig/Falsch, Lückentext, **Reihenfolge** (Einträge in der richtigen Reihenfolge antippen) und **Karteikarte** (Antwort erst selbst überlegen, dann aufdecken und ehrlich bewerten – das festigt am stärksten, weil du frei abrufst statt wiederzuerkennen).
+**Fragetypen:** Auswahl, Entweder-oder (eine Antwort oben, eine unten – tippen oder wischen), Richtig/Falsch, Lückentext, **Reihenfolge** (Einträge in der richtigen Reihenfolge antippen, auf Wunsch als Pyramide), **Zuordnen** (Karten in Gruppen oder Stufen einer Pyramide einsortieren) und **Karteikarte** (Antwort erst selbst überlegen, dann aufdecken und ehrlich bewerten – das festigt am stärksten, weil du frei abrufst statt wiederzuerkennen).
 
 **Wiederholen (Spaced Repetition).** Nach einer Kachel bekommt jede ihrer Fragen einen Gedächtnis-Stand. ΤΟΠΟΣ rechnet aus, wann du sie voraussichtlich vergisst, und holt sie kurz vorher wieder. Richtig beantwortet → der Abstand wächst (Tage → Wochen → Monate). Falsch → er schrumpft deutlich. Die Kachel musst du dafür nicht noch einmal lesen. Bei Fragen, die man hätte raten können (zwei Antworten), wächst der Abstand etwas langsamer. Brichst du eine Runde ab, zählen die schon gegebenen Antworten trotzdem.
 
@@ -173,7 +173,8 @@ Inhalt:
   - "truefalse": eine Aussage, die stimmt oder nicht stimmt.
   - "cloze": ein Satz mit genau einer Lücke ___ und 3 Antworten zum Einsetzen.
   - "recall": Karteikarte. Eine offene Frage ("question") und die Musterantwort ("answer", 1 bis 2 Sätze). Man überlegt sich die Antwort selbst, deckt sie auf und bewertet sich. Gut für „Warum …?“, „Erkläre …“, Definitionen und Formeln. Etwa eine pro Kachel, am besten als letzte Frage.
-  - "order": Reihenfolge. Eine Aufgabe ("question") und 3 bis 5 kurze Einträge ("items") in der RICHTIGEN Reihenfolge. Die App mischt sie. Gut für Abläufe, Prozessketten und zeitliche Abfolgen. Nur verwenden, wenn die Reihenfolge eindeutig ist.
+  - "order": Reihenfolge. Eine Aufgabe ("question") und 3 bis 5 kurze Einträge ("items") in der RICHTIGEN Reihenfolge. Die App mischt sie. Gut für Abläufe, Prozessketten und zeitliche Abfolgen. Nur verwenden, wenn die Reihenfolge eindeutig ist. Ist es eine Rangfolge von unten nach oben (z. B. eine Bedürfnispyramide), setze "shape": "pyramid"; dann ist der erste Eintrag die unterste Stufe.
+  - "sort": Zuordnen. Eine Aufgabe ("question"), 2 bis 6 Gruppen ("groups") und 3 bis 8 kurze Einträge ("items"), jeder mit der Nummer seiner Gruppe ("group", gezählt ab 0). Man sortiert die Einträge der Reihe nach in die Gruppen. Gut für Beispiele zu Begriffen, Vor- und Nachteile, Einteilungen und Klassen. Sind die Gruppen Stufen einer Pyramide, setze "shape": "pyramid"; dann ist die erste Gruppe die unterste Stufe.
 - Varianten: Gib jeder Frage 1 bis 2 Varianten in "variants". Eine Variante fragt dasselbe Wissen anders ab, mit einem anderen Beispiel, aus einer anderen Richtung oder als anderer Fragetyp. Bei jeder Wiederholung zeigt die App eine andere Variante, so lernt man den Inhalt statt den Wortlaut. Varianten haben dieselben Felder wie Fragen, aber keine eigenen "variants". Die Antwort darf nicht schon in der Hauptfrage stehen und umgekehrt.
 
 Bilder (freiwillig):
@@ -213,6 +214,7 @@ Antworte ausschließlich mit gültigem JSON in einem ```json-Codeblock, ohne Tex
         { "type": "cloze", "text": "Ein Satz mit einer ___ darin.", "options": ["Lücke", "Wand", "Tür"], "answer": 0, "explanation": "Warum." },
         { "type": "truefalse", "statement": "Eine Aussage zur ganzen Kachel.", "answer": false, "explanation": "Warum sie nicht stimmt." },
         { "type": "order", "question": "Bringe die Schritte in die richtige Reihenfolge.", "items": ["Erster Schritt", "Zweiter Schritt", "Dritter Schritt"], "explanation": "Warum diese Reihenfolge." },
+        { "type": "sort", "question": "Ordne die Beispiele zu.", "groups": ["Erste Gruppe", "Zweite Gruppe"], "items": [{ "text": "Beispiel A", "group": 0 }, { "text": "Beispiel B", "group": 1 }, { "text": "Beispiel C", "group": 0 }], "explanation": "Warum diese Zuordnung." },
         { "type": "recall", "question": "Eine offene Frage zur ganzen Kachel: Warum ist das so?", "answer": "Die Musterantwort in ein bis zwei Sätzen.", "explanation": "Optional: ein zusätzlicher Hinweis." }
       ],
       "recap": ["Erste Kernaussage.", "Zweite Kernaussage.", "Dritte Kernaussage."]
@@ -228,7 +230,7 @@ Regeln für das JSON:
 - "answer" bei "choice", "binary" und "cloze" ist die Nummer der richtigen Antwort in "options", gezählt ab 0 (0 = erste Antwort).
 - "answer" bei "truefalse" ist true oder false (ohne Anführungszeichen).
 - Der Lückentext enthält genau eine Lücke aus drei Unterstrichen: ___
-- "recall" hat "question" und "answer" (beides Text), keine "options". "order" hat "question" und "items" (3 bis 6 verschiedene Einträge in der richtigen Reihenfolge), kein "answer".
+- "recall" hat "question" und "answer" (beides Text), keine "options". "order" hat "question" und "items" (3 bis 6 verschiedene Einträge in der richtigen Reihenfolge), kein "answer". "sort" hat "question", "groups" (2 bis 6 verschiedene Texte) und "items" (3 bis 8 Objekte mit "text" und "group"), kein "answer". "shape" gibt es nur bei "order" und "sort" und nur mit dem Wert "pyramid".
 - "variants" ist eine Liste mit 1 bis 5 Fragen (keine Seiten) und steht nur bei Fragen.
 - Gehören mehrere Kurse zum selben Themengebiet (z. B. mehrere Teile einer Vorlesung), gib ihnen dasselbe "group" (z. B. "group": "Fertigungstechnik"). Sie stehen dann auf der Karte beieinander. Sonst lass "group" weg.
 - Nur gerade Anführungszeichen ("), keine Kommentare, kein Komma nach dem letzten Element einer Liste.
@@ -309,13 +311,23 @@ Absätze werden mit einer Leerzeile getrennt – im JSON als `\n\n` geschrieben.
 { "type": "order", "question": "Vom Rohteil zum Fertigteil:", "items": ["Gießen", "Entgraten", "Schleifen"], "explanation": "Optional: warum." }
 ```
 
+Mit `"shape": "pyramid"` erscheinen die Plätze als Pyramide, der erste Eintrag ist die unterste Stufe.
+
+**Zuordnen** (2 bis 6 Gruppen, 3 bis 8 Einträge mit der Nummer ihrer Gruppe, **gezählt ab 0**; man sortiert eine Karte nach der anderen ein)
+
+```json
+{ "type": "sort", "question": "Gebrauchsgut oder Verbrauchsgut?", "groups": ["Gebrauchsgut", "Verbrauchsgut"], "items": [{ "text": "Drehmaschine", "group": 0 }, { "text": "Schmieröl", "group": 1 }, { "text": "Firmenwagen", "group": 0 }] }
+```
+
+Mit `"shape": "pyramid"` sind die Gruppen Stufen einer Pyramide, die erste Gruppe ist die unterste.
+
 **Karteikarte** (offene Frage mit Musterantwort; man bewertet sich selbst)
 
 ```json
 { "type": "recall", "question": "Warum wirkt verteiltes Lernen besser?", "answer": "Weil jede Wiederholung kurz vor dem Vergessen das Gedächtnis am stärksten festigt." }
 ```
 
-`answer` ist bei `choice`, `binary` und `cloze` die Nummer der richtigen Antwort, **gezählt ab 0**. Bei `truefalse` ist es `true` oder `false` – ohne Anführungszeichen. Bei `recall` ist es der Antworttext; `order` hat kein `answer`.
+`answer` ist bei `choice`, `binary` und `cloze` die Nummer der richtigen Antwort, **gezählt ab 0**. Bei `truefalse` ist es `true` oder `false` – ohne Anführungszeichen. Bei `recall` ist es der Antworttext; `order` und `sort` haben kein `answer`.
 
 **Varianten** (freiwillig, bei jeder Frage): `"variants"` ist eine Liste mit 1 bis 5 Fragen, die dasselbe Wissen anders abfragen. Der Lernstand gehört zur Hauptfrage, Varianten lassen sich also jederzeit ergänzen.
 

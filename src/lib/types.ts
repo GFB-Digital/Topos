@@ -73,17 +73,39 @@ export interface RecallStep extends QuestionBase {
   explanation?: string
 }
 
+/** Darstellung von Reihenfolge und Zuordnen: als Pyramide, erster Eintrag = unterste Stufe */
+export type QuestionShape = 'pyramid'
+
 /** Reihenfolge: `items` stehen in der richtigen Reihenfolge (3–6), die App mischt sie */
 export interface OrderStep extends QuestionBase {
   type: 'order'
   question: string
   items: string[]
+  /** Pyramide: `items[0]` ist die unterste Stufe, man baut von unten nach oben */
+  shape?: QuestionShape
+  explanation?: string
+}
+
+/** Ein Eintrag beim Zuordnen und die Nummer seiner Gruppe in `groups` */
+export interface SortItem {
+  text: string
+  group: number
+}
+
+/** Zuordnen: Einträge (3–8) in Gruppen (2–6) einsortieren, z. B. Stufen einer Pyramide */
+export interface SortStep extends QuestionBase {
+  type: 'sort'
+  question: string
+  groups: string[]
+  items: SortItem[]
+  /** Pyramide: `groups[0]` ist die unterste Stufe */
+  shape?: QuestionShape
   explanation?: string
 }
 
 /** Fragen, bei denen man eine von mehreren vorgegebenen Antworten wählt */
 export type OptionStep = ChoiceStep | BinaryStep | ClozeStep
-export type QuestionStep = OptionStep | TrueFalseStep | RecallStep | OrderStep
+export type QuestionStep = OptionStep | TrueFalseStep | RecallStep | OrderStep | SortStep
 export type Step = TextStep | QuestionStep
 
 /** Eine Kachel = eine kurze Lerneinheit */

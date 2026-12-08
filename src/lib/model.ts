@@ -5,7 +5,9 @@ import {
   type Course,
   type LearnState,
   type OptionStep,
+  type OrderStep,
   type QuestionStep,
+  type SortStep,
   type Tile,
   type TileState,
   type TrueFalseStep,
@@ -186,7 +188,25 @@ export function correctLabel(step: QuestionStep): string {
   if (step.type === 'truefalse') return step.answer ? 'Die Aussage stimmt.' : 'Die Aussage stimmt nicht.'
   if (step.type === 'recall') return step.answer
   if (step.type === 'order') return step.items.join(' → ')
+  if (step.type === 'sort') {
+    return step.groups
+      .map((group, g) => `${group}: ${step.items.filter((item) => item.group === g).map((item) => item.text).join(', ') || 'nichts'}`)
+      .join('; ')
+  }
   return step.options[step.answer]
+}
+
+/** Zuordnen: Gruppe je Eintrag (-1 = noch nicht einsortiert) */
+export type Placement = number[]
+
+/** Richtig ist eine Zuordnung nur, wenn jeder Eintrag in seiner Gruppe liegt */
+export function sortCorrect(step: SortStep, placement: Placement): boolean {
+  return step.items.every((item, i) => placement[i] === item.group)
+}
+
+/** Reihenfolge: richtig, wenn die gewählten Nummern genau 0, 1, 2 … sind */
+export function orderCorrect(step: OrderStep, picked: number[]): boolean {
+  return picked.length === step.items.length && picked.every((item, position) => item === position)
 }
 
 /**
@@ -194,7 +214,7 @@ export function correctLabel(step: QuestionStep): string {
  * Richtig geratene Antworten sollen den Wiederholungsabstand weniger verlängern.
  */
 export function guessChance(step: QuestionStep): number {
-  if (step.type === 'recall' || step.type === 'order') return 0
+  if (step.type === 'recall' || step.type === 'order' || step.type === 'sort') return 0
   if (step.type === 'truefalse') return 0.5
   return 1 / step.options.length
 }
