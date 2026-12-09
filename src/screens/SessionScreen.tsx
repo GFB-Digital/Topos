@@ -280,6 +280,7 @@ export function SessionScreen({ spec, nav }: { spec: SessionSpec; nav: Navigatio
                 : itemTile.title
           }
           retry={item.retry}
+          remaining={session.items.length - session.index - 1}
           exam={spec.kind === 'exam'}
           saved={snapshots.current.get(session.index)}
           onAnswer={(correct, snapshot) => {

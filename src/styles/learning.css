@@ -2315,3 +2315,304 @@
   font-size: 0.92rem;
   line-height: 1.45;
 }
+
+/* ==========================================================================
+   Fragekarte im Topos-Stil (09.12.2026): ruhige Karte statt farbiger Fläche,
+   aufgefächerter Stapel dahinter, Antworten als Tasten mit Tiefe.
+   Alles hier ist auf .question-card bzw. .card-stack begrenzt und überschreibt
+   die älteren Regeln oben (weiß auf Kursfarbe).
+   ========================================================================== */
+
+/* Der Stapel ragt leicht über den Rand: waagerecht abschneiden statt seitlich scrollen */
+.session-swipe {
+  overflow-x: clip;
+}
+
+.card-stack {
+  position: relative;
+  isolation: isolate;
+}
+
+.card-stack > .session-card {
+  position: relative;
+  z-index: 1;
+}
+
+/* Die nächsten Karten: leicht gedreht dahinter, die hintere blasser */
+.card-stack::before,
+.card-stack::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  pointer-events: none;
+}
+
+.card-stack::before {
+  z-index: 0;
+  background: color-mix(in srgb, var(--text) 15%, var(--bg));
+  transform: translate(7px, 5px) rotate(1.4deg);
+}
+
+.card-stack::after {
+  z-index: -1;
+  background: color-mix(in srgb, var(--text) 8%, var(--bg));
+  transform: translate(14px, 10px) rotate(2.8deg);
+}
+
+.card-stack[data-more='0']::before,
+.card-stack[data-more='0']::after,
+.card-stack[data-more='1']::after {
+  display: none;
+}
+
+.question-card {
+  --key: color-mix(in srgb, var(--text) 8%, var(--surface));
+  --key-edge: color-mix(in srgb, var(--text) 24%, var(--surface));
+  --key-depth: 4px;
+  background: var(--surface);
+  color: var(--text);
+  border-top: 4px solid var(--course);
+}
+
+/* Kopfzeile: Art der Frage links, verbleibende Schritte rechts */
+.q-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: -0.35rem;
+  color: var(--text-muted);
+  font: 700 0.85rem var(--font-ui);
+}
+
+.q-head-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: color-mix(in srgb, var(--course) 75%, var(--text));
+}
+
+.q-head-left {
+  flex: none;
+}
+
+/* Antworten als Tasten: Schatten darunter, beim Drücken sinkt die Taste ein */
+.question-card .q-option {
+  margin-bottom: var(--key-depth);
+  border-radius: 14px;
+  background: var(--key);
+  color: var(--text);
+  box-shadow: 0 var(--key-depth) 0 var(--key-edge);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.question-card .q-option:active:not(:disabled),
+.question-card .q-option[data-state='correct'],
+.question-card .q-option[data-state='wrong'],
+.question-card .q-option[data-state='dimmed'] {
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 transparent;
+}
+
+.question-card .q-option[data-state='correct'] {
+  background: var(--correct-soft);
+  color: var(--correct);
+  box-shadow: inset 0 0 0 2px var(--correct);
+}
+
+.question-card .q-option[data-state='wrong'] {
+  background: var(--wrong-soft);
+  color: var(--wrong);
+  box-shadow: inset 0 0 0 2px var(--wrong);
+}
+
+.question-card .q-option[data-state='dimmed'] {
+  background: var(--key);
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.question-card .q-option-label {
+  flex: 1;
+}
+
+/* Ziffer im Sechseck, dieselbe wie auf der Tastatur */
+.q-option-key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.95rem;
+  clip-path: var(--hex);
+  background: color-mix(in srgb, var(--text) 12%, var(--surface));
+  color: var(--text-muted);
+  font: 700 0.8rem var(--font-ui);
+}
+
+.q-option[data-state='correct'] .q-option-key {
+  background: var(--correct);
+  color: var(--surface);
+}
+
+.q-option[data-state='wrong'] .q-option-key {
+  background: var(--wrong);
+  color: var(--surface);
+}
+
+/* Knöpfe unten: ebenfalls Tasten. Gesperrt liegen sie flach. */
+.question-card .q-btn {
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.question-card .q-btn--light {
+  background: var(--key);
+  color: var(--text);
+  box-shadow: 0 var(--key-depth) 0 var(--key-edge);
+}
+
+.question-card .q-btn--next {
+  background: var(--course);
+  color: #fff;
+  box-shadow: 0 var(--key-depth) 0 color-mix(in srgb, var(--course) 55%, #000);
+}
+
+.question-card .q-btn:active:not(:disabled),
+.question-card .q-btn:disabled {
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 transparent;
+}
+
+.question-card .q-btn:disabled {
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
+  color: var(--text-muted);
+}
+
+.question-card .q-footer {
+  justify-content: center;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.question-card .q-footer-context {
+  color: var(--text-muted);
+}
+
+/* Die übrigen Fragetypen auf der hellen bzw. dunklen Karte */
+.question-card .q-binary > .icon {
+  color: var(--text-muted);
+}
+
+.question-card .q-gap {
+  border-bottom-color: var(--course);
+}
+
+.question-card .q-gap--filled {
+  background: var(--correct-soft);
+  color: var(--correct);
+}
+
+.question-card .q-reveal {
+  border-color: color-mix(in srgb, var(--text) 28%, var(--surface));
+  background: color-mix(in srgb, var(--text) 4%, var(--surface));
+  color: var(--text);
+}
+
+.question-card .q-answer {
+  background: color-mix(in srgb, var(--course) 12%, var(--surface));
+  color: var(--text);
+}
+
+.question-card .q-answer-label,
+.question-card .q-level-group {
+  color: color-mix(in srgb, var(--course) 70%, var(--text));
+}
+
+.question-card .q-order-slot,
+.question-card .q-level {
+  background: var(--key);
+  color: var(--text);
+}
+
+.question-card .q-order-slot[data-state='empty'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 18%, var(--surface));
+}
+
+.question-card .q-level[data-state='empty'] {
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
+}
+
+.question-card .q-order-slot[data-state='correct'],
+.question-card .q-level[data-state='correct'],
+.question-card .q-chip[data-state='correct'] {
+  background: var(--correct-soft);
+  color: var(--correct);
+}
+
+.question-card .q-order-slot[data-state='wrong'],
+.question-card .q-level[data-state='wrong'],
+.question-card .q-chip[data-state='wrong'] {
+  background: var(--wrong-soft);
+  color: var(--wrong);
+}
+
+.question-card .q-order-number {
+  background: color-mix(in srgb, var(--course) 18%, var(--surface));
+  color: color-mix(in srgb, var(--course) 70%, var(--text));
+}
+
+.question-card .q-order-slot[data-state='empty'] .q-order-number {
+  background: color-mix(in srgb, var(--text) 10%, var(--surface));
+  color: var(--text-muted);
+}
+
+.question-card .q-chip {
+  background: color-mix(in srgb, var(--course) 16%, var(--surface));
+  color: var(--text);
+}
+
+.question-card .q-levels:not(.q-levels--pyramid) .q-level {
+  background: color-mix(in srgb, var(--text) 4%, var(--surface));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 16%, var(--surface));
+  color: var(--text);
+}
+
+.question-card .q-levels:not(.q-levels--pyramid) .q-level-group {
+  color: color-mix(in srgb, var(--course) 70%, var(--text));
+}
+
+.question-card .q-levels:not(.q-levels--pyramid) .q-chip:not([data-state='correct'], [data-state='wrong']) {
+  background: var(--key);
+}
+
+.question-card .q-stack-card {
+  background: var(--key);
+  color: var(--text);
+  box-shadow: 0 var(--key-depth) 0 var(--key-edge);
+}
+
+.question-card .q-stack[data-more='1'] .q-stack-card {
+  box-shadow:
+    0 var(--key-depth) 0 var(--key-edge),
+    0 10px 0 -3px color-mix(in srgb, var(--text) 14%, var(--surface));
+}
+
+.question-card .q-stack[data-more='2'] .q-stack-card {
+  box-shadow:
+    0 var(--key-depth) 0 var(--key-edge),
+    0 10px 0 -3px color-mix(in srgb, var(--text) 14%, var(--surface)),
+    0 16px 0 -6px color-mix(in srgb, var(--text) 8%, var(--surface));
+}
+
+.question-card .q-feedback {
+  background: color-mix(in srgb, var(--text) 6%, var(--surface));
+}

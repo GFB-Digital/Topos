@@ -62,6 +62,7 @@ export function QuestionCard({
   retry,
   exam = false,
   saved,
+  remaining = 0,
   onAnswer,
   onNext,
   onReread,
@@ -70,6 +71,8 @@ export function QuestionCard({
   /** z. B. Kachel-Titel, unten auf der Karte */
   context: string
   retry: boolean
+  /** Schritte, die nach dieser Karte noch kommen (Stapel dahinter und „noch …“ oben) */
+  remaining?: number
   /** Prüfung: keine Rückmeldung, nach der Antwort geht es sofort weiter */
   exam?: boolean
   /** schon beantwortet (beim Zurückblättern): nur ansehen, nicht neu antworten */
@@ -218,7 +221,8 @@ export function QuestionCard({
           ? 'wrong'
           : 'dimmed'
 
-  const option = (choice: Choice, extra = '') => {
+  /** `key`: Ziffer der Taste (1, 2, …), dieselbe wie auf der Tastatur */
+  const option = (choice: Choice, extra = '', key?: number) => {
     const state = stateOf(choice)
     return (
       <button
@@ -229,6 +233,11 @@ export function QuestionCard({
         disabled={result !== null}
         onClick={() => decide(choice.value)}
       >
+        {key !== undefined && (
+          <span className="q-option-key" aria-hidden="true">
+            {key}
+          </span>
+        )}
         <span className="q-option-label"><RichText text={choice.label} /></span>
         {state === 'correct' && <Icon name="check" size={20} />}
         {state === 'wrong' && <Icon name="close" size={20} />}
@@ -423,21 +432,21 @@ export function QuestionCard({
           <span className={filled ? 'q-gap q-gap--filled' : 'q-gap'}>{filled ?? '\u2003\u2003\u2003'}</span>
           <InlineText text={after ?? ''} />
         </h2>
-        <div className="q-options q-options--chips">{choices.map((choice) => option(choice))}</div>
+        <div className="q-options q-options--chips">{choices.map((choice, i) => option(choice, '', i + 1))}</div>
       </>
     )
   } else if (step.type === 'truefalse') {
     body = (
       <>
         <h2 className="q-title"><RichText text={step.statement} /></h2>
-        <div className="q-options q-options--row">{choices.map((choice) => option(choice))}</div>
+        <div className="q-options q-options--row">{choices.map((choice, i) => option(choice, '', i + 1))}</div>
       </>
     )
   } else {
     body = (
       <>
         <h2 className="q-title"><RichText text={step.question} /></h2>
-        <div className="q-options">{choices.map((choice) => option(choice))}</div>
+        <div className="q-options">{choices.map((choice, i) => option(choice, '', i + 1))}</div>
       </>
     )
   }
@@ -452,9 +461,18 @@ export function QuestionCard({
         ? 'Kein Problem, jetzt weißt du es.'
         : 'Nicht ganz.'
 
+  // Stapel: höchstens zwei Karten dahinter, auch wenn noch mehr kommen
   return (
-    <>
-      <div className="session-card session-card--color question-card step-enter" aria-label={stripMarkup(questionText(step))}>
+    <div className="card-stack" data-more={Math.min(2, Math.max(0, remaining))}>
+      <div className="session-card question-card step-enter" aria-label={stripMarkup(questionText(step))}>
+        <div className="q-head">
+          <span className="q-head-kind">
+            <Icon name={retry ? 'shieldFilled' : 'shield'} size={16} />
+            {retry ? 'Noch einmal' : KIND_LABEL[step.type]}
+          </span>
+          {remaining > 0 && <span className="q-head-left">noch {remaining}</span>}
+        </div>
+
         {body}
 
         {result && !exam && (
@@ -550,13 +568,9 @@ export function QuestionCard({
         </div>
 
         <footer className="q-footer">
-          <span className="q-footer-kind">
-            <Icon name={retry ? 'shieldFilled' : 'shield'} size={16} />
-            {retry ? 'Noch einmal' : KIND_LABEL[step.type]}
-          </span>
           <span className="q-footer-context">{context}</span>
         </footer>
       </div>
-    </>
+    </div>
   )
 }
