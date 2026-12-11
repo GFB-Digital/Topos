@@ -165,3 +165,9 @@ Neue Unterlagen im Studium-Ordner (Stand 07.12.2026). Freigegeben vom Nutzer, ei
 Wunsch des Nutzers: Bedürfnisse wirklich in eine Pyramide einordnen statt eine Liste zu ordnen. Freigegeben mit seinen Entscheidungen: beide Bausteine, Prüfen erst am Ende, gleich auch in andere Kacheln einbauen.
 - **N – App:** Reihenfolge mit `"shape": "pyramid"` (Plätze als Pyramide, erster Eintrag unten). Neuer Fragetyp **Zuordnen** (`sort`): Gruppen und Einträge, eine Karte nach der anderen antippend einsortieren, Kärtchen antippen legt es zurück, gewertet am Ende als Ganzes. Als Pyramide oder als Fächer. Antippen statt Ziehen, keine Bibliothek.
 - **Inhalte:** Maslow als Pyramide, dazu Zuordnen-Fragen in allen drei Studienkursen.
+
+## Erweiterung (11.12.2026): Zusammenfassung Konstruktion und Übung 6 Fertigungstechnik
+
+Neue Unterlagen: Konstruktion V12 Zusammenfassung und die Musterlösung zu Übung 6 Umformen. Plan vom Nutzer freigegeben, Konstruktion zuerst wegen der Klausur am 17.12.2026.
+- **O – Konstruktion:** neue Kachel `v12-1` (Summit Shot vom Lastenheft bis zum Siegerkonzept: Anforderungsliste, Morphologischer Kasten mit Konzept A und B, Pugh-Matrix mit K.O.-Phase) und die Rechnung Ø 30 g5 in `v8-2`.
+- **P – Fertigungstechnik:** zwei Rechenkacheln in ft-08 (`v8-9` Fließpressen und Stauchkraft, `v8-10` Tiefziehen) mit eigenen SVG-Schaubildern.
