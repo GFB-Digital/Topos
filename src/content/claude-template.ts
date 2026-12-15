@@ -40,6 +40,7 @@ Inhalt:
   - "recall": Karteikarte. Eine offene Frage ("question") und die Musterantwort ("answer", 1 bis 2 Sätze). Man überlegt sich die Antwort selbst, deckt sie auf und bewertet sich. Gut für „Warum …?“, „Erkläre …“, Definitionen und Formeln. Etwa eine pro Kachel, am besten als letzte Frage.
   - "order": Reihenfolge. Eine Aufgabe ("question") und 3 bis 5 kurze Einträge ("items") in der RICHTIGEN Reihenfolge. Die App mischt sie. Gut für Abläufe, Prozessketten und zeitliche Abfolgen. Nur verwenden, wenn die Reihenfolge eindeutig ist. Ist es eine Rangfolge von unten nach oben (z. B. eine Bedürfnispyramide), setze "shape": "pyramid"; dann ist der erste Eintrag die unterste Stufe.
   - "sort": Zuordnen. Eine Aufgabe ("question"), 2 bis 6 Gruppen ("groups") und 3 bis 8 kurze Einträge ("items"), jeder mit der Nummer seiner Gruppe ("group", gezählt ab 0). Man sortiert die Einträge der Reihe nach in die Gruppen. Gut für Beispiele zu Begriffen, Vor- und Nachteile, Einteilungen und Klassen. Sind die Gruppen Stufen einer Pyramide, setze "shape": "pyramid"; dann ist die erste Gruppe die unterste Stufe.
+- Schwerere Fragen: Gib jeder Kachel 3 bis 4 schwerere Fragen in "advanced". Sie kommen erst, wenn alle Kacheln fertig sind und man in der App eine höhere Schwierigkeit wählt. Jede hat "level": 2 (Anwenden: ein neues Beispiel, ein Fall aus der Praxis, mit anderen Zahlen rechnen) oder 3 (Experte: Aufgabe in mehreren Schritten, Fehler finden, abwägen und begründen, wie in einer Prüfung). Etwa 2 Fragen auf Stufe 2 und 1 bis 2 auf Stufe 3. Die falschen Antworten sind typische Denk- oder Rechenfehler. Die Erklärung zeigt den Lösungsweg (2 bis 4 Sätze). Auch schwerere Fragen bekommen Varianten.
 - Varianten: Gib jeder Frage 1 bis 2 Varianten in "variants". Eine Variante fragt dasselbe Wissen anders ab, mit einem anderen Beispiel, aus einer anderen Richtung oder als anderer Fragetyp. Bei jeder Wiederholung zeigt die App eine andere Variante, so lernt man den Inhalt statt den Wortlaut. Varianten haben dieselben Felder wie Fragen, aber keine eigenen "variants". Die Antwort darf nicht schon in der Hauptfrage stehen und umgekehrt.
 
 Bilder (freiwillig):
@@ -82,7 +83,13 @@ Antworte ausschließlich mit gültigem JSON in einem \`\`\`json-Codeblock, ohne 
         { "type": "sort", "question": "Ordne die Beispiele zu.", "groups": ["Erste Gruppe", "Zweite Gruppe"], "items": [{ "text": "Beispiel A", "group": 0 }, { "text": "Beispiel B", "group": 1 }, { "text": "Beispiel C", "group": 0 }], "explanation": "Warum diese Zuordnung." },
         { "type": "recall", "question": "Eine offene Frage zur ganzen Kachel: Warum ist das so?", "answer": "Die Musterantwort in ein bis zwei Sätzen.", "explanation": "Optional: ein zusätzlicher Hinweis." }
       ],
-      "recap": ["Erste Kernaussage.", "Zweite Kernaussage.", "Dritte Kernaussage."]
+      "recap": ["Erste Kernaussage.", "Zweite Kernaussage.", "Dritte Kernaussage."],
+      "advanced": [
+        { "type": "choice", "level": 2, "question": "Ein neuer Fall aus der Praxis: Was folgt daraus?", "options": ["Richtige Folgerung", "Typischer Denkfehler", "Verwechslung mit einem ähnlichen Begriff"], "answer": 0, "explanation": "Der Lösungsweg in 2 bis 4 Sätzen.", "variants": [
+          { "type": "binary", "question": "Derselbe Gedanke an einem anderen Fall?", "options": ["Erste Möglichkeit", "Zweite Möglichkeit"], "answer": 1, "explanation": "Warum." }
+        ] },
+        { "type": "order", "level": 3, "question": "Bringe die Lösungsschritte dieser Aufgabe in die richtige Reihenfolge.", "items": ["Erster Schritt", "Zweiter Schritt", "Dritter Schritt"], "explanation": "Warum diese Reihenfolge." }
+      ]
     }
   ]
 }
@@ -97,6 +104,7 @@ Regeln für das JSON:
 - Der Lückentext enthält genau eine Lücke aus drei Unterstrichen: ___
 - "recall" hat "question" und "answer" (beides Text), keine "options". "order" hat "question" und "items" (3 bis 6 verschiedene Einträge in der richtigen Reihenfolge), kein "answer". "sort" hat "question", "groups" (2 bis 6 verschiedene Texte) und "items" (3 bis 8 Objekte mit "text" und "group"), kein "answer". "shape" gibt es nur bei "order" und "sort" und nur mit dem Wert "pyramid".
 - "variants" ist eine Liste mit 1 bis 5 Fragen (keine Seiten) und steht nur bei Fragen.
+- "advanced" steht an der Kachel (neben "steps") und ist eine Liste von Fragen (keine Seiten). Jede hat "level" mit dem Wert 2 oder 3 (als Zahl, ohne Anführungszeichen).
 - Gehören mehrere Kurse zum selben Themengebiet (z. B. mehrere Teile einer Vorlesung), gib ihnen dasselbe "group" (z. B. "group": "Fertigungstechnik"). Sie stehen dann auf der Karte beieinander. Sonst lass "group" weg.
 - Nur gerade Anführungszeichen ("), keine Kommentare, kein Komma nach dem letzten Element einer Liste.
 

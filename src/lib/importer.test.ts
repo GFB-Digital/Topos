@@ -372,3 +372,40 @@ describe('Mitgelieferte Inhalte', () => {
     assert.ok(result.ok, result.ok ? '' : result.errors.join('\n'))
   })
 })
+
+describe('Schwerere Fragen („advanced“)', () => {
+  const hard = (extra: object = {}) => ({
+    type: 'choice',
+    question: 'Eine Welle Ø 30 g6 in einer Bohrung H7: Welche Passung?',
+    options: ['Spiel', 'Übergang', 'Übermaß'],
+    answer: 0,
+    level: 2,
+    explanation: 'Lösungsweg.',
+    ...extra,
+  })
+
+  it('übernimmt Fragen mit Stufe und Varianten', () => {
+    const variant = { type: 'truefalse', statement: 'H7/g6 ist eine Spielpassung.', answer: true }
+    const result = parseCourses(json(course({ tiles: [tile({ advanced: [hard({ variants: [variant] }), hard({ question: 'Experte?', level: 3 })] })] })))
+    assert.ok(result.ok, result.ok ? '' : result.errors.join('\n'))
+    const advanced = result.courses[0].tiles[0].advanced!
+    assert.deepEqual(advanced.map((step) => step.level), [2, 3])
+    assert.equal(advanced[0].variants?.length, 1)
+    assert.equal(result.courses[0].tiles[0].steps.length, 5)
+  })
+
+  it('verlangt Stufe 2 oder 3 und nur Fragen', () => {
+    const [noLevel] = errorsOf(json(course({ tiles: [tile({ advanced: [hard({ level: undefined })] })] })))
+    assert.match(noLevel, /Schwerere Frage 1: „level“ muss 2 \(Anwenden\) oder 3 \(Experte\) sein/)
+    assert.match(errorsOf(json(course({ tiles: [tile({ advanced: [hard({ level: 1 })] })] })))[0], /„level“ muss 2/)
+    assert.match(errorsOf(json(course({ tiles: [tile({ advanced: [{ type: 'text', text: 'Seite' }] })] })))[0], /nur Fragen, keine Seiten/)
+    assert.match(errorsOf(json(course({ tiles: [tile({ advanced: hard() })] })))[0], /„advanced“ muss eine Liste von Fragen sein/)
+    assert.match(errorsOf(json(course({ tiles: [tile({ advanced: [hard({ options: ['A'] })] })] })))[0], /Schwerere Frage 1.*„options“/)
+  })
+
+  it('lässt eine leere Liste weg', () => {
+    const result = parseCourses(json(course({ tiles: [tile({ advanced: [] })] })))
+    assert.ok(result.ok)
+    assert.equal('advanced' in result.courses[0].tiles[0], false)
+  })
+})

@@ -490,6 +490,35 @@ function validateSortItems(value: unknown, groupCount: number, where: string, ct
   return items
 }
 
+/**
+ * Schwerere Fragen einer Kachel ("advanced"): nur Fragen, jede mit "level" 2 (Anwenden)
+ * oder 3 (Experte). undefined = keine, null = Fehler.
+ */
+function validateAdvanced(value: unknown, where: string, ctx: Context): QuestionStep[] | undefined | null {
+  if (isEmpty(value)) return undefined
+  if (!Array.isArray(value)) {
+    ctx.errors.push(`${where}: „advanced“ muss eine Liste von Fragen sein.`)
+    return null
+  }
+  const checked = value.map((item, k) => {
+    const itemWhere = `${where} › Schwerere Frage ${k + 1}`
+    if (!isObject(item) || item.type === 'text') {
+      ctx.errors.push(`${itemWhere}: In „advanced“ stehen nur Fragen, keine Seiten.`)
+      return null
+    }
+    const level = item.level
+    if (level !== 2 && level !== 3) {
+      ctx.errors.push(`${itemWhere}: „level“ muss 2 (Anwenden) oder 3 (Experte) sein.`)
+      return null
+    }
+    const step = validateStep(item, itemWhere, ctx)
+    if (!step || step.type === 'text' || !checkFences(stepTexts(step), itemWhere, ctx)) return null
+    return { ...step, level } as QuestionStep
+  })
+  if (checked.some((step) => step === null)) return null
+  return checked.length > 0 ? (checked as QuestionStep[]) : undefined
+}
+
 function validateTile(
   value: unknown,
   index: number,
@@ -536,12 +565,14 @@ function validateTile(
     return result && checkFences(stepTexts(result), stepWhere, ctx) ? result : null
   })
   if (!checkFences([...(intro ?? []), ...(recap ?? [])], where, ctx)) return { tile: null, generatedId }
+  const advanced = validateAdvanced(value.advanced, where, ctx)
 
-  if (!title || !id || checked.some((step) => step === null)) return { tile: null, generatedId }
+  if (!title || !id || advanced === null || checked.some((step) => step === null)) return { tile: null, generatedId }
   const tile: Tile = { id, title, steps: checked as Step[] }
   if (emoji) tile.emoji = emoji
   if (intro) tile.intro = intro
   if (recap) tile.recap = recap
+  if (advanced) tile.advanced = advanced
   return { tile, generatedId }
 }
 

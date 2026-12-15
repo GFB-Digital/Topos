@@ -1,11 +1,23 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Icon } from '../components/Icon.tsx'
+import { LevelControl } from '../components/LevelControl.tsx'
 import { IconButton, TopBar } from '../components/TopBar.tsx'
 import { courseColor } from '../lib/colors.ts'
-import { cardKey, courseStats, formatStudyTime, questionText, stripMarkup, tileQuestions, tileStatus } from '../lib/model.ts'
+import {
+  cardKey,
+  chosenLevel,
+  courseStats,
+  formatStudyTime,
+  levelChoosable,
+  levelQuestions,
+  plural,
+  questionText,
+  stripMarkup,
+  tileStatus,
+} from '../lib/model.ts'
 import type { Navigation } from '../lib/navigation.ts'
 import { lookupQuestion } from '../lib/session.ts'
-import { dueCards, dueForecast, hardCards, learnedCards } from '../lib/smart.ts'
+import { dueCards, dueForecast, hardCards, learnedCards, newAdvancedCount } from '../lib/smart.ts'
 import { daysUntilForgetting, isAtRisk, median, PROGNOSIS_MARKS, prognosisPosition } from '../lib/srs.ts'
 import { useAppState } from '../lib/store.ts'
 import { currentStreak, dayKey, hasStamp, monthGrid, MONTHS, totalStamps, weekKeys, WEEKDAYS } from '../lib/streak.ts'
@@ -33,7 +45,7 @@ export function KnowledgeScreen({ nav, section }: { nav: Navigation; section?: '
   for (const course of courses) {
     for (const tile of course.tiles) {
       if (tileStatus(learn, course.id, tile.id) !== 'done') continue
-      const dots = tileQuestions(tile)
+      const dots = levelQuestions(course.id, tile, learn)
         .map(({ step }) => learn.cards[cardKey(course.id, tile.id, step)])
         .filter((card) => card !== undefined)
         .map((card) => !isAtRisk(card, now))
@@ -45,6 +57,8 @@ export function KnowledgeScreen({ nav, section }: { nav: Navigation; section?: '
   const due = dueCards(courses, learn, now).length
   const forecast = dueForecast(courses, learn, now)
   const hard = hardCards(courses, learn)
+  const withLevels = courses.filter((course) => levelChoosable(course, learn))
+  const fresh = newAdvancedCount(courses, learn)
 
   // ---- Kurse mit Fortschritt ----
   const active = courses.filter((course) =>
@@ -116,9 +130,24 @@ export function KnowledgeScreen({ nav, section }: { nav: Navigation; section?: '
               {risky.length > 0 ? <div className="kb-chips">{risky.map((c) => chipView(c, true))}</div> : <p className="muted small">Nichts gefährdet. Sehr gut!</p>}
               <button type="button" className="btn btn-primary btn-course" onClick={() => nav.navigate({ name: 'review', round: 1 })}>
                 <Icon name="shield" size={20} />
-                Wissen stärken{due > 0 ? ` (${due} fällig)` : ''}
+                Wissen stärken{due > 0 ? ` (${due} fällig)` : fresh > 0 ? ` (${plural(fresh, 'neue Frage', 'neue Fragen')})` : ''}
               </button>
-              <p className="muted small">Du kannst so oft stärken, wie du möchtest – zuerst kommen die schwächsten Fragen.</p>
+              <p className="muted small">
+                Ist etwas fällig, kommen zuerst nur die fälligen Fragen. Danach kannst du so oft stärken, wie du möchtest.
+              </p>
+              {withLevels.length > 0 && (
+                <div className="kb-levels">
+                  <h3 className="kb-sub">Schwierigkeit</h3>
+                  {withLevels.map((course) => (
+                    <div key={course.id} className="kb-level" style={{ '--course': courseColor(course) } as CSSProperties}>
+                      <span className="kb-level-title">
+                        {course.emoji ?? '📘'} {course.title}
+                      </span>
+                      <LevelControl courseId={course.id} courseTitle={course.title} level={chosenLevel(learn, course.id)} />
+                    </div>
+                  ))}
+                </div>
+              )}
               <dl className="kb-forecast" aria-label="Anstehende Wiederholungen">
                 <div>
                   <dt>Heute</dt>

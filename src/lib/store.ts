@@ -20,6 +20,7 @@ import {
   type Course,
   type DayActivity,
   type LearnState,
+  type Level,
   type Settings,
 } from './types.ts'
 
@@ -323,7 +324,17 @@ export function resetTile(courseId: string, tileId: string) {
 
 /** Gesamten Lernfortschritt zurücksetzen – Lerntage, Lernzeit und Prüfungstermine bleiben */
 export function resetProgress() {
-  return updateLearn((learn) => ({ ...learn, tiles: {}, cards: {}, exams: {} }))
+  return updateLearn((learn) => ({ ...learn, tiles: {}, cards: {}, exams: {}, levels: {} }))
+}
+
+/** Schwierigkeit eines Kurses wählen (1 = Grundlagen, 2 = Anwenden, 3 = Experte) */
+export function setCourseLevel(courseId: string, level: Level) {
+  return updateLearn((learn) => {
+    const levels = { ...learn.levels }
+    if (level > 1) levels[courseId] = level
+    else delete levels[courseId]
+    return { ...learn, levels }
+  })
 }
 
 /** Kurse hinzufügen; ein Kurs mit gleicher ID ersetzt den vorhandenen an seiner Stelle */
@@ -352,7 +363,9 @@ export async function deleteCourse(courseId: string) {
     delete examDates[courseId]
     const exams = { ...learn.exams }
     delete exams[courseId]
-    return { ...learn, tiles, courseMs, examDates, exams, cards: withoutCards(learn.cards, `${courseId}::`) }
+    const levels = { ...learn.levels }
+    delete levels[courseId]
+    return { ...learn, tiles, courseMs, examDates, exams, levels, cards: withoutCards(learn.cards, `${courseId}::`) }
   })
 }
 

@@ -28,7 +28,13 @@ export interface TextStep {
  */
 export interface QuestionBase {
   variants?: QuestionStep[]
+  /** Nur bei schwereren Fragen in `Tile.advanced`: 2 = Anwenden, 3 = Experte */
+  level?: AdvancedLevel
 }
+
+/** Schwierigkeitsstufe: 1 = Grundlagen (die Fragen der Kachel), 2 = Anwenden, 3 = Experte */
+export type Level = 1 | 2 | 3
+export type AdvancedLevel = 2 | 3
 
 /** Auswahlfrage mit 2–6 Antworten (werden beim Anzeigen gemischt) */
 export interface ChoiceStep extends QuestionBase {
@@ -118,6 +124,12 @@ export interface Tile {
   steps: Step[]
   /** „Rückblick“ – Kernaussagen am Ende */
   recap?: string[]
+  /**
+   * Schwerere Fragen (jede mit `level` 2 oder 3). Sie kommen nicht beim Lernen der
+   * Kachel dran, sondern bei „Wissen stärken“, sobald alle Kacheln des Kurses fertig
+   * sind und man die Stufe gewählt hat.
+   */
+  advanced?: QuestionStep[]
 }
 
 export interface Course {
@@ -189,6 +201,8 @@ export interface LearnState {
   examDates?: Record<string, string>
   /** letzte Prüfung je Kurs */
   exams?: Record<string, ExamResult>
+  /** gewählte Schwierigkeit je Kurs (ohne Angabe: 1 = Grundlagen) */
+  levels?: Record<string, Level>
 }
 
 export const EMPTY_LEARN: LearnState = {

@@ -569,7 +569,7 @@ export function ReviewSession({
 
 /** Prüfung über einen Kurs: wählt die Fragen einmal beim Öffnen */
 export function ExamSession({ course, round, nav }: { course: Course; round: number; nav: Navigation }) {
-  const [spec] = useState<SessionSpec>(() => ({ kind: 'exam', course, refs: pickForExam(course, EXAM.size), round }))
+  const [spec] = useState<SessionSpec>(() => ({ kind: 'exam', course, refs: pickForExam(course, EXAM.size, Math.random, getAppState().learn), round }))
   return <SessionScreen spec={spec} nav={nav} />
 }
 

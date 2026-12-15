@@ -25,6 +25,7 @@ function sampleLearn(): LearnState {
     lastCourseId: course.id,
     examDates: { [course.id]: '2027-02-10' },
     exams: { [course.id]: { at: 5, correct: 16, total: 20 } },
+    levels: { [course.id]: 3 },
   }
 }
 
@@ -99,7 +100,7 @@ describe('Sicherung', () => {
       JSON.stringify({
         ...backup,
         settings: { ...settings, theme: 'neon', map3d: true },
-        learn: { ...backup.learn, examDates: { a: '2027-02-10', b: 'bald' }, exams: { a: { at: 1, correct: 2, total: 3 }, b: 'gut' } },
+        learn: { ...backup.learn, examDates: { a: '2027-02-10', b: 'bald' }, exams: { a: { at: 1, correct: 2, total: 3 }, b: 'gut' }, levels: { a: 2, b: 7, c: '3' } },
       }),
     )
     assert.ok(outcome.ok)
@@ -107,5 +108,6 @@ describe('Sicherung', () => {
     assert.equal('map3d' in outcome.backup.settings, false)
     assert.deepEqual(outcome.backup.learn.examDates, { a: '2027-02-10' })
     assert.deepEqual(outcome.backup.learn.exams, { a: { at: 1, correct: 2, total: 3 } })
+    assert.deepEqual(outcome.backup.learn.levels, { a: 2 })
   })
 })

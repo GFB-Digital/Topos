@@ -4,6 +4,7 @@ import {
   isQuestion,
   type Course,
   type LearnState,
+  type Level,
   type OptionStep,
   type OrderStep,
   type QuestionStep,
@@ -238,6 +239,23 @@ export function tileQuestions(tile: Tile): { step: QuestionStep; index: number }
   return tile.steps.flatMap((step, index) => (isQuestion(step) ? [{ step, index }] : []))
 }
 
+/**
+ * Schwerere Fragen einer Kachel bis zur Stufe `maxLevel`. Ihre Nummer zählt hinter
+ * den Schritten weiter (erste schwere Frage = `steps.length`), so lassen sie sich in
+ * einer Sitzung wie jede andere Frage ansprechen (siehe tileQuestionAt).
+ */
+export function advancedQuestions(tile: Tile, maxLevel: Level = 3): { step: QuestionStep; index: number }[] {
+  return (tile.advanced ?? []).flatMap((step, i) =>
+    (step.level ?? 2) <= maxLevel ? [{ step, index: tile.steps.length + i }] : [],
+  )
+}
+
+/** Frage zu einer Nummer: zuerst die Schritte, dahinter die schwereren Fragen */
+export function tileQuestionAt(tile: Tile, index: number): QuestionStep | undefined {
+  const step = index < tile.steps.length ? tile.steps[index] : tile.advanced?.[index - tile.steps.length]
+  return step && isQuestion(step) ? step : undefined
+}
+
 /** Stellen der Leseseiten einer Kachel (Nummern in `steps`) */
 export function tilePages(tile: Tile): number[] {
   return tile.steps.flatMap((step, index) => (isQuestion(step) ? [] : [index]))
@@ -294,6 +312,52 @@ export function courseStats(course: Course, learn: LearnState) {
   const done = course.tiles.filter((tile) => tileStatus(learn, course.id, tile.id) === 'done').length
   const total = course.tiles.length
   return { done, total, percent: total > 0 ? Math.round((done / total) * 100) : 0 }
+}
+
+// ---------------------------------------------------------------------------
+// Schwierigkeitsstufen
+
+export const LEVEL_NAMES: Record<Level, string> = { 1: 'Grundlagen', 2: 'Anwenden', 3: 'Experte' }
+
+/** Alle Kacheln des Kurses fertig? Erst dann lassen sich schwerere Fragen wählen. */
+export function courseComplete(course: Course, learn: LearnState): boolean {
+  return course.tiles.length > 0 && course.tiles.every((tile) => tileStatus(learn, course.id, tile.id) === 'done')
+}
+
+/** Hat der Kurs schwerere Fragen (bis zur Stufe `level`)? */
+export function hasAdvanced(course: Course, level: Level = 3): boolean {
+  return course.tiles.some((tile) => advancedQuestions(tile, level).length > 0)
+}
+
+/**
+ * Gewählte Stufe eines Kurses. Sie gilt auch dann weiter, wenn der Kurs später neue
+ * Kacheln bekommt: Schon beantwortete schwere Fragen bleiben in der Wiederholung.
+ */
+export function chosenLevel(learn: LearnState, courseId: string): Level {
+  return learn.levels?.[courseId] ?? 1
+}
+
+/** Lässt sich die Stufe gerade wählen? (Kurs fertig oder schon eine Stufe gewählt) */
+export function levelChoosable(course: Course, learn: LearnState): boolean {
+  return hasAdvanced(course) && (courseComplete(course, learn) || chosenLevel(learn, course.id) > 1)
+}
+
+/** Fragen einer Kachel, die zur gewählten Stufe gehören: die normalen und die schwereren bis zur Stufe */
+export function levelQuestions(courseId: string, tile: Tile, learn: LearnState): { step: QuestionStep; index: number }[] {
+  return [...tileQuestions(tile), ...advancedQuestions(tile, chosenLevel(learn, courseId))]
+}
+
+/**
+ * Schwerere Fragen der gewählten Stufe, die noch nie drankamen. Neue kommen nur dazu,
+ * solange alle Kacheln des Kurses fertig sind.
+ */
+export function newAdvanced(course: Course, learn: LearnState): { tile: Tile; step: QuestionStep; index: number }[] {
+  if (!courseComplete(course, learn)) return []
+  return course.tiles.flatMap((tile) =>
+    advancedQuestions(tile, chosenLevel(learn, course.id))
+      .filter(({ step }) => !learn.cards[cardKey(course.id, tile.id, step)])
+      .map((question) => ({ tile, ...question })),
+  )
 }
 
 /** Nächste Kachel zum Lernen: zuerst eine angefangene, sonst die erste neue */

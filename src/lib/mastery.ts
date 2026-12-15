@@ -8,7 +8,7 @@
 // Wiederholung ansteht, ist eine eigene Angabe (`due`).
 // Reine Funktionen → mastery.test.ts.
 
-import { cardKey, tileQuestions, tileStatus } from './model.ts'
+import { cardKey, levelQuestions, tileStatus } from './model.ts'
 import { SRS, daysUntilForgetting, isAtRisk, prognosisPosition } from './srs.ts'
 import type { CardState, Course, LearnState, Tile } from './types.ts'
 
@@ -31,7 +31,8 @@ export interface TileMastery {
 export function tileMastery(course: Pick<Course, 'id'>, tile: Tile, learn: LearnState, now: number): TileMastery {
   const status = tileStatus(learn, course.id, tile.id)
   if (status !== 'done') return { status, mastery: 0, due: false }
-  const cards = tileQuestions(tile)
+  // Schwerere Fragen zählen mit, sobald sie einmal beantwortet sind (und zur gewählten Stufe gehören)
+  const cards = levelQuestions(course.id, tile, learn)
     .map(({ step }) => learn.cards[cardKey(course.id, tile.id, step)])
     .filter((card): card is CardState => card !== undefined)
   if (cards.length === 0) return { status, mastery: UNTESTED, due: false }

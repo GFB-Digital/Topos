@@ -1,9 +1,22 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { courseColor } from '../../lib/colors.ts'
 import { LEVEL_LABEL, masteryLevel, tileMastery } from '../../lib/mastery.ts'
-import { addedQuestions, cardKey, courseStats, formatStudyTime, nextTile, plural, tileQuestions, tileStats, tileStatus } from '../../lib/model.ts'
+import {
+  addedQuestions,
+  cardKey,
+  chosenLevel,
+  courseStats,
+  formatStudyTime,
+  hasAdvanced,
+  levelChoosable,
+  nextTile,
+  plural,
+  tileQuestions,
+  tileStats,
+  tileStatus,
+} from '../../lib/model.ts'
 import type { Navigation } from '../../lib/navigation.ts'
-import { dueCards, examPlan, examPlanText } from '../../lib/smart.ts'
+import { dueCards, examPlan, examPlanText, newAdvancedCount } from '../../lib/smart.ts'
 import { formatDue } from '../../lib/srs.ts'
 import { resetTile, setExamDate, useAppState } from '../../lib/store.ts'
 import { dayKey } from '../../lib/streak.ts'
@@ -11,6 +24,7 @@ import type { Course, Tile } from '../../lib/types.ts'
 import { useKeydown } from '../../lib/useKeydown.ts'
 import { ConfirmDialog } from '../ConfirmDialog.tsx'
 import { Icon } from '../Icon.tsx'
+import { LevelControl } from '../LevelControl.tsx'
 
 function ProgressRing({ percent }: { percent: number }) {
   const r = 22
@@ -58,6 +72,9 @@ export function CourseSheet({
   const plan = examPlan(course, learn, now)
   const lastExam = learn.exams?.[course.id]
   const hasQuestions = course.tiles.some((tile) => tileQuestions(tile).length > 0)
+  const level = chosenLevel(learn, course.id)
+  const choosable = levelChoosable(course, learn)
+  const fresh = newAdvancedCount(courses, learn, course.id)
 
   useEffect(() => setOpenTile(focusTileId), [focusTileId])
 
@@ -86,7 +103,8 @@ export function CourseSheet({
   } else if (addedTile) {
     primary = { label: 'Ergänzte Kachel lernen', onClick: () => relearnTile(addedTile) }
   } else {
-    primary = { label: 'Wissen stärken', onClick: () => nav.navigate({ name: 'review', courseId: course.id, round: 1 }) }
+    const count = atRisk > 0 ? ` (${atRisk} fällig)` : fresh > 0 ? ` (${plural(fresh, 'neue Frage', 'neue Fragen')})` : ''
+    primary = { label: `Wissen stärken${count}`, onClick: () => nav.navigate({ name: 'review', courseId: course.id, round: 1 }) }
   }
 
   return (
@@ -122,6 +140,24 @@ export function CourseSheet({
             <span>gelernt</span>
           </div>
         </div>
+
+        {choosable ? (
+          <div className="sheet-level">
+            <span className="sheet-level-label">Schwierigkeit</span>
+            <LevelControl courseId={course.id} courseTitle={course.title} level={level} />
+            <p className="sheet-level-note">
+              {level === 1
+                ? 'Schwerere Fragen freigeschaltet: Wähle „Anwenden“ oder „Experte“, dann mischt „Wissen stärken“ sie ein.'
+                : fresh > 0
+                  ? `Noch ${plural(fresh, 'neue Frage', 'neue Fragen')} bis zu dieser Stufe. Sie kommen bei „Wissen stärken“ dazu.`
+                  : 'Alle Fragen bis zu dieser Stufe sind schon in deiner Wiederholung.'}
+            </p>
+          </div>
+        ) : (
+          hasAdvanced(course) && (
+            <p className="sheet-level-note">Sind alle Kacheln fertig, kannst du schwerere Fragen freischalten.</p>
+          )
+        )}
 
         <button type="button" className="btn btn-primary btn-course" onClick={primary.onClick}>
           <Icon name={next || addedTile ? 'bolt' : 'shield'} size={20} />

@@ -2,7 +2,7 @@
 // Falsch beantwortete Fragen werden hinten angehängt und kommen so lange
 // wieder, bis sie richtig beantwortet sind. Reine Funktionen → session.test.ts.
 
-import { cardKey } from './model.ts'
+import { cardKey, tileQuestionAt } from './model.ts'
 import { isQuestion, type Course, type QuestionStep, type Tile } from './types.ts'
 
 interface Base {
@@ -114,7 +114,7 @@ export function lookupQuestion(
 ): { course: Course; tile: Tile; step: QuestionStep; key: string } | null {
   const course = courses.find((c) => c.id === ref.courseId)
   const tile = course?.tiles.find((t) => t.id === ref.tileId)
-  const step = tile?.steps[ref.step]
-  if (!course || !tile || !step || !isQuestion(step)) return null
+  const step = tile && tileQuestionAt(tile, ref.step)
+  if (!course || !tile || !step) return null
   return { course, tile, step, key: cardKey(course.id, tile.id, step) }
 }
