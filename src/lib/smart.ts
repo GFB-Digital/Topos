@@ -136,9 +136,10 @@ export function pickForExam(course: Course, limit: number, random: () => number 
 // Wiederholen
 
 /**
- * Fragen für eine Runde „Wissen stärken“: zuerst, was vor einer Prüfung noch
- * offen ist, dann die am stärksten gefährdeten. Gibt es nichts Fälliges, kommen
- * trotzdem die schwächsten dran – man darf beliebig oft stärken.
+ * Fragen für eine Runde „Wissen stärken“. Ist etwas fällig, kommen nur die
+ * fälligen Fragen dran (wie es der Knopf „… fällig“ verspricht): zuerst, was vor
+ * einer Prüfung noch offen ist, dann die am stärksten gefährdeten. Gibt es nichts
+ * Fälliges, kommen die schwächsten dran – man darf beliebig oft stärken.
  */
 export function pickForReview(
   courses: Course[],
@@ -148,8 +149,13 @@ export function pickForReview(
   courseId?: string,
   random: () => number = Math.random,
 ): CardRef[] {
-  const chosen = learnedCards(courses, learn, courseId)
-    .map((ref) => ({ ref, r: retrievability(ref.card, now), exam: dueForExam(ref, learn, now) }))
+  const all = learnedCards(courses, learn, courseId).map((ref) => ({
+    ref,
+    r: retrievability(ref.card, now),
+    exam: dueForExam(ref, learn, now),
+  }))
+  const due = all.filter(({ ref, exam }) => exam || isAtRisk(ref.card, now))
+  const chosen = (due.length > 0 ? due : all)
     .sort((a, b) => Number(b.exam) - Number(a.exam) || a.r - b.r)
     .slice(0, limit)
     .map(({ ref }) => ref)

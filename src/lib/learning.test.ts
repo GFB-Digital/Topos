@@ -221,7 +221,22 @@ describe('Auswahl für Wiederholung und „Schlau lernen“', () => {
     learn = learnedTile(learn, 1, T0) // frisch gelernt
     const picked = pickForReview(courses, learn, T0, 3, undefined, fixed)
     assert.ok(picked.every((ref) => ref.tileId === t1.id))
-    assert.equal(pickForReview(courses, learn, T0, 50, SAMPLE_COURSE.id).length, tileQuestions(t1).length + tileQuestions(t2).length)
+  })
+
+  it('nimmt nur die fälligen Fragen, solange etwas fällig ist', () => {
+    let learn = learnedTile(EMPTY_LEARN, 0, T0 - 10 * DAY) // fällig
+    learn = learnedTile(learn, 1, T0) // frisch gelernt, nicht fällig
+    const due = pickForReview(courses, learn, T0, 50, SAMPLE_COURSE.id)
+    assert.equal(due.length, tileQuestions(t1).length)
+    assert.ok(due.every((ref) => ref.tileId === t1.id))
+    // mehr fällige als eine Runde: trotzdem nur fällige
+    assert.ok(pickForReview(courses, learn, T0, 2, SAMPLE_COURSE.id).every((ref) => ref.tileId === t1.id))
+    // nichts mehr fällig: normal stärken mit allen gelernten Fragen
+    const fresh = learnedTile(learnedTile(EMPTY_LEARN, 0, T0), 1, T0)
+    assert.equal(
+      pickForReview(courses, fresh, T0 + 60_000, 50, SAMPLE_COURSE.id).length,
+      tileQuestions(t1).length + tileQuestions(t2).length,
+    )
   })
 
   it('fragt ergänzte Fragen erst nach dem erneuten Lernen ab', () => {

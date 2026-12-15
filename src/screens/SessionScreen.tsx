@@ -29,7 +29,7 @@ import {
   type TileMode,
 } from '../lib/session.ts'
 import { formatDue } from '../lib/srs.ts'
-import { EXAM, groupByCourse, hardCards, pickForExam, pickForReview, planSmartSession } from '../lib/smart.ts'
+import { dueCards, EXAM, groupByCourse, hardCards, pickForExam, pickForReview, planSmartSession } from '../lib/smart.ts'
 import { addReadingTime, finishReview, finishTile, getAppState, startTile, useAppState, type ReviewResult } from '../lib/store.ts'
 import { currentStreak, dayKey, hasStamp } from '../lib/streak.ts'
 import { isQuestion, type Course, type ReadingMode, type Tile } from '../lib/types.ts'
@@ -38,7 +38,16 @@ import { presentedStep, withPresentation } from '../lib/variants.ts'
 
 export type SessionSpec =
   | { kind: 'tile'; course: Course; tile: Tile; mode: TileMode }
-  | { kind: 'review'; refs: QuestionRef[]; title: string; round: number; courseId?: string; hard?: boolean }
+  | {
+      kind: 'review'
+      refs: QuestionRef[]
+      title: string
+      round: number
+      courseId?: string
+      hard?: boolean
+      /** Runde aus nur fälligen Fragen */
+      due?: boolean
+    }
   /** Prüfung: jede Frage einmal, Rückmeldung erst am Ende */
   | { kind: 'exam'; course: Course; refs: QuestionRef[]; round: number }
 
@@ -463,8 +472,11 @@ function Summary({
     title = 'Wissen gestärkt!'
     subtitle = spec.title
     primary = { label: 'Fertig', onClick: nav.back }
+    // Fällige Runde: Sind noch Fragen fällig, holt der Knopf die nächsten; sonst geht es normal weiter
+    const stillDue = spec.hard ? 0 : dueCards(courses, learn, now, spec.courseId).length
+    if (spec.due && stillDue === 0) upNext = 'Alle fälligen Fragen erledigt.'
     secondary = {
-      label: 'Noch eine Runde',
+      label: stillDue > 0 ? `Nächste fällige (${stillDue})` : spec.due ? 'Weiter stärken' : 'Noch eine Runde',
       onClick: () => nav.replace({ name: 'review', courseId: spec.courseId, round: spec.round + 1, hard: spec.hard }),
     }
   }
@@ -543,12 +555,14 @@ export function ReviewSession({
 }) {
   const [spec] = useState<SessionSpec>(() => {
     const { courses, learn, settings } = getAppState()
+    const now = Date.now()
+    const due = !hard && dueCards(courses, learn, now, courseId).length > 0
     const refs = hard
       ? groupByCourse(hardCards(courses, learn, courseId).slice(0, settings.reviewBatch), courses)
-      : pickForReview(courses, learn, Date.now(), settings.reviewBatch, courseId)
+      : pickForReview(courses, learn, now, settings.reviewBatch, courseId)
     const course = courseId ? courses.find((c) => c.id === courseId) : undefined
-    const what = hard ? 'Schwierige Fragen' : 'Wissen stärken'
-    return { kind: 'review', refs, title: course ? `${what}: ${course.title}` : what, round, courseId, hard }
+    const what = hard ? 'Schwierige Fragen' : due ? 'Fällige Wiederholungen' : 'Wissen stärken'
+    return { kind: 'review', refs, title: course ? `${what}: ${course.title}` : what, round, courseId, hard, due }
   })
   return <SessionScreen spec={spec} nav={nav} />
 }
@@ -571,7 +585,7 @@ export function SmartSession({ nav }: { nav: Navigation }) {
   }
   if (plan.kind === 'review') {
     const title = plan.reason === 'due' ? 'Fällige Wiederholungen' : 'Wissen stärken'
-    return <SessionScreen spec={{ kind: 'review', refs: plan.refs, title, round: 1 }} nav={nav} />
+    return <SessionScreen spec={{ kind: 'review', refs: plan.refs, title, round: 1, due: plan.reason === 'due' }} nav={nav} />
   }
   return <SessionScreen spec={{ kind: 'review', refs: [], title: 'Schlau lernen', round: 1 }} nav={nav} />
 }
