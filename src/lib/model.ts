@@ -1,5 +1,6 @@
 // Hilfsfunktionen rund um Kurse, Kacheln und Fragen (ohne Seiteneffekte)
 
+import { estimateAccept, estimatePosition, formatNumber, withUnit } from './answers.ts'
 import {
   isQuestion,
   type Course,
@@ -162,6 +163,7 @@ export function questionText(step: QuestionStep): string {
     case 'truefalse':
       return step.statement
     case 'cloze':
+    case 'case':
       return step.text
     default:
       return step.question
@@ -194,7 +196,21 @@ export function correctLabel(step: QuestionStep): string {
       .map((group, g) => `${group}: ${step.items.filter((item) => item.group === g).map((item) => item.text).join(', ') || 'nichts'}`)
       .join('; ')
   }
+  if (step.type === 'number') return withUnit(step.answer, step.unit)
+  if (step.type === 'multi') return step.answers.map((i) => step.options[i]).join('; ')
+  if (step.type === 'match') return step.pairs.map((pair) => `${pair.left} → ${pair.right}`).join('; ')
+  if (step.type === 'estimate') {
+    const [from, to] = estimateAccept(step)
+    return `${withUnit(step.answer, step.unit)} (richtig gilt ${formatNumber(from)} bis ${withUnit(to, step.unit)})`
+  }
+  if (step.type === 'hotspot') return 'die markierte Stelle im Bild'
+  if (step.type === 'case') return step.parts.map((part, i) => `${partLetter(i)}) ${correctLabel(part)}`).join(' ')
   return step.options[step.answer]
+}
+
+/** Teilfragen einer Fallstudie heißen a), b), c) … */
+export function partLetter(index: number): string {
+  return String.fromCharCode(97 + index)
 }
 
 /** Zuordnen: Gruppe je Eintrag (-1 = noch nicht einsortiert) */
@@ -215,9 +231,28 @@ export function orderCorrect(step: OrderStep, picked: number[]): boolean {
  * Richtig geratene Antworten sollen den Wiederholungsabstand weniger verlängern.
  */
 export function guessChance(step: QuestionStep): number {
-  if (step.type === 'recall' || step.type === 'order' || step.type === 'sort') return 0
-  if (step.type === 'truefalse') return 0.5
-  return 1 / step.options.length
+  switch (step.type) {
+    case 'recall':
+    case 'order':
+    case 'sort':
+    case 'number':
+    case 'match':
+    case 'hotspot':
+      return 0
+    case 'truefalse':
+      return 0.5
+    case 'multi':
+      // jede nicht leere Auswahl ist ein Rateversuch
+      return 1 / (2 ** step.options.length - 1)
+    case 'estimate': {
+      const [from, to] = estimateAccept(step)
+      return Math.max(0, estimatePosition(step, to) - estimatePosition(step, from))
+    }
+    case 'case':
+      return step.parts.reduce((chance, part) => chance * guessChance(part), 1)
+    default:
+      return 1 / step.options.length
+  }
 }
 
 /** Kurzer, stabiler Fingerabdruck einer Frage (FNV-1a) */

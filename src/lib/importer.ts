@@ -2,13 +2,20 @@
 // Fehlermeldungen erzeugen. Reine Funktionen → getestet in importer.test.ts.
 
 import { COURSE_COLOR_NAMES, isCourseColor } from './colors.ts'
-import { hasCodeBlock, stripMarkup, unclosedFence } from './model.ts'
+import { hasCodeBlock, partLetter, stripMarkup, unclosedFence } from './model.ts'
 import type {
   BinaryStep,
+  CaseStep,
   ChoiceStep,
   ClozeStep,
   Course,
+  EstimateStep,
+  HotspotStep,
   ImageRef,
+  MatchPair,
+  MatchStep,
+  MultiStep,
+  NumberStep,
   OrderStep,
   QuestionStep,
   QuestionShape,
@@ -28,7 +35,8 @@ export type ParseOutcome =
 /** Mehr Fehler auf einmal zu zeigen wäre unübersichtlich */
 export const MAX_ERRORS = 25
 
-const STEP_TYPES = '"text", "choice", "binary", "truefalse", "cloze", "recall", "order" oder "sort"'
+const STEP_TYPES =
+  '"text", "choice", "binary", "truefalse", "cloze", "recall", "order", "sort", "number", "multi", "match", "estimate", "hotspot" oder "case"'
 
 /** Ab so vielen Wörtern gibt es einen Hinweis, dass eine Leseseite lang ist */
 export const LONG_PAGE_WORDS = 220
@@ -254,6 +262,15 @@ function ownTexts(step: Step): string[] {
       return [step.question, ...step.items, step.explanation ?? '']
     case 'sort':
       return [step.question, ...step.groups, ...step.items.map((item) => item.text), step.explanation ?? '']
+    case 'number':
+    case 'estimate':
+      return [step.question, step.unit ?? '', step.explanation ?? '']
+    case 'hotspot':
+      return [step.question, step.explanation ?? '']
+    case 'match':
+      return [step.question, ...step.pairs.flatMap((pair) => [pair.left, pair.right]), step.explanation ?? '']
+    case 'case':
+      return [step.title ?? '', step.text, ...step.parts.flatMap(stepTexts), step.explanation ?? '']
     default:
       return [step.question, ...step.options, step.explanation ?? '']
   }
@@ -431,8 +448,191 @@ function validateStepFields(value: unknown, where: string, ctx: Context): Step |
     return step
   }
 
+  if (type === 'number') {
+    const question = f.required('question', 'Die Frage')
+    const explanation = f.optional('explanation')
+    const unit = f.optional('unit')
+    const answer = finiteNumber(value.answer)
+    if (answer === null) {
+      ctx.errors.push(`${where}: „answer“ muss eine Zahl sein (ohne Anführungszeichen, Dezimalpunkt statt Komma, z. B. 12.5).`)
+      return null
+    }
+    const tolerance = isEmpty(value.tolerance) ? undefined : finiteNumber(value.tolerance)
+    if (tolerance === null || (tolerance !== undefined && tolerance < 0)) {
+      ctx.errors.push(`${where}: „tolerance“ muss eine Zahl ab 0 sein (erlaubte Abweichung, z. B. 0.5).`)
+      return null
+    }
+    if (question === null) return null
+    const step: NumberStep = { type, question, answer }
+    if (tolerance !== undefined) step.tolerance = tolerance
+    if (unit) step.unit = unit
+    if (explanation) step.explanation = explanation
+    return step
+  }
+
+  if (type === 'multi') {
+    const question = f.required('question', 'Die Frage')
+    const explanation = f.optional('explanation')
+    const options = value.options
+    if (!Array.isArray(options) || options.length < 3 || options.length > 7 || options.some((option) => !isText(option))) {
+      ctx.errors.push(`${where}: „options“ muss eine Liste mit 3 bis 7 Antworten (Texten) sein.`)
+      return null
+    }
+    const answers = value.answers
+    const last = options.length - 1
+    if (
+      !Array.isArray(answers) ||
+      answers.length === 0 ||
+      answers.some((a) => typeof a !== 'number' || !Number.isInteger(a) || a < 0 || a > last) ||
+      new Set(answers).size !== answers.length
+    ) {
+      ctx.errors.push(`${where}: „answers“ muss eine Liste der Nummern aller richtigen Antworten sein (0 bis ${last}, jede einmal), z. B. [0, 2].`)
+      return null
+    }
+    if (answers.length === options.length) {
+      ctx.errors.push(`${where}: Mindestens eine Antwort muss falsch sein, sonst gibt es nichts zu entscheiden.`)
+      return null
+    }
+    if (question === null) return null
+    const step: MultiStep = {
+      type,
+      question,
+      options: (options as string[]).map((option) => option.trim()),
+      answers: [...(answers as number[])].sort((a, b) => a - b),
+    }
+    if (explanation) step.explanation = explanation
+    return step
+  }
+
+  if (type === 'match') {
+    const question = f.required('question', 'Die Aufgabe')
+    const explanation = f.optional('explanation')
+    const pairs = value.pairs
+    if (!Array.isArray(pairs) || pairs.length < 3 || pairs.length > 6) {
+      ctx.errors.push(`${where}: „pairs“ muss eine Liste mit 3 bis 6 Paaren sein, z. B. { "left": "…", "right": "…" }.`)
+      return null
+    }
+    const clean: MatchPair[] = []
+    for (const [i, pair] of pairs.entries()) {
+      if (!isObject(pair) || !isText(pair.left) || !isText(pair.right)) {
+        ctx.errors.push(`${where}: Paar ${i + 1} in „pairs“ braucht Texte in „left“ und „right“.`)
+        return null
+      }
+      clean.push({ left: pair.left.trim(), right: pair.right.trim() })
+    }
+    if (new Set(clean.map((p) => p.left)).size !== clean.length || new Set(clean.map((p) => p.right)).size !== clean.length) {
+      ctx.errors.push(`${where}: In „pairs“ kommt ein Text links oder rechts doppelt vor, dann wären die Paare nicht eindeutig.`)
+      return null
+    }
+    if (question === null) return null
+    const step: MatchStep = { type, question, pairs: clean }
+    if (explanation) step.explanation = explanation
+    return step
+  }
+
+  if (type === 'estimate') {
+    const question = f.required('question', 'Die Frage')
+    const explanation = f.optional('explanation')
+    const unit = f.optional('unit')
+    const min = finiteNumber(value.min)
+    const max = finiteNumber(value.max)
+    const answer = finiteNumber(value.answer)
+    if (min === null || max === null || answer === null || min >= max) {
+      ctx.errors.push(`${where}: „min“, „max“ und „answer“ müssen Zahlen sein, mit min kleiner als max.`)
+      return null
+    }
+    if (answer < min || answer > max) {
+      ctx.errors.push(`${where}: „answer“ (${answer}) liegt nicht zwischen min (${min}) und max (${max}).`)
+      return null
+    }
+    if (!isEmpty(value.log) && typeof value.log !== 'boolean') {
+      ctx.errors.push(`${where}: „log“ muss true oder false sein (ohne Anführungszeichen).`)
+      return null
+    }
+    const log = value.log === true
+    if (log && min <= 0) {
+      ctx.errors.push(`${where}: Eine logarithmische Skala („log“: true) braucht ein „min“ größer als 0.`)
+      return null
+    }
+    let accept: [number, number] | undefined
+    if (!isEmpty(value.accept)) {
+      const range = value.accept
+      const from = Array.isArray(range) ? finiteNumber(range[0]) : null
+      const to = Array.isArray(range) ? finiteNumber(range[1]) : null
+      if (!Array.isArray(range) || range.length !== 2 || from === null || to === null || from > answer || to < answer) {
+        ctx.errors.push(`${where}: „accept“ muss [von, bis] sein und die Antwort einschließen, z. B. [1, 4].`)
+        return null
+      }
+      accept = [from, to]
+    }
+    if (question === null) return null
+    const step: EstimateStep = { type, question, min, max, answer }
+    if (accept) step.accept = accept
+    if (unit) step.unit = unit
+    if (log) step.log = true
+    if (explanation) step.explanation = explanation
+    return step
+  }
+
+  if (type === 'hotspot') {
+    const question = f.required('question', 'Die Frage')
+    const explanation = f.optional('explanation')
+    if (isEmpty(value.image)) {
+      ctx.errors.push(`${where}: „image“ fehlt. Beim Bild-Antippen braucht die Frage ein Bild.`)
+      return null
+    }
+    const image = validateImage(value.image, where, ctx)
+    const area = value.area
+    const x = isObject(area) ? finiteNumber(area.x) : null
+    const y = isObject(area) ? finiteNumber(area.y) : null
+    const r = isObject(area) ? finiteNumber(area.r) : null
+    if (x === null || y === null || r === null || x < 0 || x > 100 || y < 0 || y > 100 || r <= 0 || r > 50) {
+      ctx.errors.push(`${where}: „area“ muss { "x": …, "y": …, "r": … } sein, in Prozent des Bildes (x und y 0 bis 100, r über 0 bis 50).`)
+      return null
+    }
+    if (question === null || !image) return null
+    const step: HotspotStep = { type, question, image, area: { x, y, r } }
+    if (explanation) step.explanation = explanation
+    return step
+  }
+
+  if (type === 'case') {
+    const text = f.required('text', 'Die Ausgangslage')
+    const title = f.optional('title')
+    const explanation = f.optional('explanation')
+    const image = validateImage(value.image, where, ctx)
+    const parts = value.parts
+    if (!Array.isArray(parts) || parts.length < 2 || parts.length > 4) {
+      ctx.errors.push(`${where}: „parts“ muss eine Liste mit 2 bis 4 Teilfragen sein.`)
+      return null
+    }
+    const checked = parts.map((part, i) => {
+      const partWhere = `${where} › Teil ${partLetter(i)})`
+      if (isObject(part) && (part.type === 'text' || part.type === 'case')) {
+        ctx.errors.push(`${partWhere}: Eine Teilfrage muss eine Frage sein, keine Seite und keine weitere Fallstudie.`)
+        return null
+      }
+      if (isObject(part) && !isEmpty(part.variants)) {
+        ctx.errors.push(`${partWhere}: Teilfragen haben keine Varianten. Varianten gehören an die ganze Fallstudie.`)
+        return null
+      }
+      return validateStep(part, partWhere, ctx, true)
+    })
+    if (text === null || checked.some((part) => part === null)) return null
+    const step: CaseStep = { type, text, parts: checked as QuestionStep[] }
+    if (title) step.title = title
+    if (image) step.image = image
+    if (explanation) step.explanation = explanation
+    return step
+  }
+
   ctx.errors.push(`${where}: Unbekannter Typ „${String(type)}“. Erlaubt sind ${STEP_TYPES}.`)
   return null
+}
+
+/** Zahl aus dem JSON (keine Texte wie "12,5") oder null */
+function finiteNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
 /** „shape“: fehlt (undefined), "pyramid" oder Fehler (null) */

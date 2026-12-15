@@ -175,6 +175,12 @@ Inhalt:
   - "recall": Karteikarte. Eine offene Frage ("question") und die Musterantwort ("answer", 1 bis 2 Sätze). Man überlegt sich die Antwort selbst, deckt sie auf und bewertet sich. Gut für „Warum …?“, „Erkläre …“, Definitionen und Formeln. Etwa eine pro Kachel, am besten als letzte Frage.
   - "order": Reihenfolge. Eine Aufgabe ("question") und 3 bis 5 kurze Einträge ("items") in der RICHTIGEN Reihenfolge. Die App mischt sie. Gut für Abläufe, Prozessketten und zeitliche Abfolgen. Nur verwenden, wenn die Reihenfolge eindeutig ist. Ist es eine Rangfolge von unten nach oben (z. B. eine Bedürfnispyramide), setze "shape": "pyramid"; dann ist der erste Eintrag die unterste Stufe.
   - "sort": Zuordnen. Eine Aufgabe ("question"), 2 bis 6 Gruppen ("groups") und 3 bis 8 kurze Einträge ("items"), jeder mit der Nummer seiner Gruppe ("group", gezählt ab 0). Man sortiert die Einträge der Reihe nach in die Gruppen. Gut für Beispiele zu Begriffen, Vor- und Nachteile, Einteilungen und Klassen. Sind die Gruppen Stufen einer Pyramide, setze "shape": "pyramid"; dann ist die erste Gruppe die unterste Stufe.
+  - "number": Zahl eintippen. Eine Rechenfrage ("question"), das Ergebnis als Zahl ("answer"), optional die erlaubte Abweichung ("tolerance", sonst 1 %) und die Einheit ("unit"). Raten ist unmöglich. Nur bei eindeutigem Ergebnis; nenne in der Frage alle nötigen Werte.
+  - "multi": Mehrere richtige. Eine Frage, 3 bis 7 Antworten ("options") und die Nummern ALLER richtigen ("answers", z. B. [0, 2]); mindestens eine Antwort ist falsch. Richtig nur, wenn genau die richtigen gewählt sind.
+  - "match": Paare verbinden. Eine Aufgabe und 3 bis 6 Paare ("pairs": [{ "left": "…", "right": "…" }]). Gut für Begriff und Bedeutung, Formelzeichen und Größe, Ursache und Wirkung.
+  - "estimate": Schätzen mit Schieberegler. Eine Frage, die Skala ("min", "max"), der beste Wert ("answer"), optional der Bereich, der als richtig gilt ("accept": [von, bis]), die Einheit ("unit") und "log": true für Größenordnungen über mehrere Zehnerpotenzen. Gut für Größenordnungen und typische Werte.
+  - "hotspot": Bild antippen. Eine Frage, ein Bild ("image") und die richtige Stelle ("area": { "x", "y", "r" } in Prozent: x von links, y von oben, r als Anteil der Bildbreite). Nur mit Bildern, deren Inhalt du genau kennst.
+  - "case": Fallstudie. Eine Ausgangslage ("text", optional "title" und "image") und 2 bis 4 Teilfragen ("parts"), die aufeinander aufbauen, z. B. erst rechnen ("number"), dann entscheiden ("binary"). Teilfragen haben keine Varianten. Richtig nur, wenn alle Teile stimmen. Gut für Prüfungsaufgaben in mehreren Schritten.
 - Schwerere Fragen: Gib jeder Kachel 3 bis 4 schwerere Fragen in "advanced". Sie kommen erst, wenn alle Kacheln fertig sind und man in der App eine höhere Schwierigkeit wählt. Jede hat "level": 2 (Anwenden: ein neues Beispiel, ein Fall aus der Praxis, mit anderen Zahlen rechnen) oder 3 (Experte: Aufgabe in mehreren Schritten, Fehler finden, abwägen und begründen, wie in einer Prüfung). Etwa 2 Fragen auf Stufe 2 und 1 bis 2 auf Stufe 3. Die falschen Antworten sind typische Denk- oder Rechenfehler. Die Erklärung zeigt den Lösungsweg (2 bis 4 Sätze). Auch schwerere Fragen bekommen Varianten.
 - Varianten: Gib jeder Frage 1 bis 2 Varianten in "variants". Eine Variante fragt dasselbe Wissen anders ab, mit einem anderen Beispiel, aus einer anderen Richtung oder als anderer Fragetyp. Bei jeder Wiederholung zeigt die App eine andere Variante, so lernt man den Inhalt statt den Wortlaut. Varianten haben dieselben Felder wie Fragen, aber keine eigenen "variants". Die Antwort darf nicht schon in der Hauptfrage stehen und umgekehrt.
 
@@ -223,7 +229,11 @@ Antworte ausschließlich mit gültigem JSON in einem ```json-Codeblock, ohne Tex
         { "type": "choice", "level": 2, "question": "Ein neuer Fall aus der Praxis: Was folgt daraus?", "options": ["Richtige Folgerung", "Typischer Denkfehler", "Verwechslung mit einem ähnlichen Begriff"], "answer": 0, "explanation": "Der Lösungsweg in 2 bis 4 Sätzen.", "variants": [
           { "type": "binary", "question": "Derselbe Gedanke an einem anderen Fall?", "options": ["Erste Möglichkeit", "Zweite Möglichkeit"], "answer": 1, "explanation": "Warum." }
         ] },
-        { "type": "order", "level": 3, "question": "Bringe die Lösungsschritte dieser Aufgabe in die richtige Reihenfolge.", "items": ["Erster Schritt", "Zweiter Schritt", "Dritter Schritt"], "explanation": "Warum diese Reihenfolge." }
+        { "type": "number", "level": 2, "question": "Eine Rechenaufgabe mit allen nötigen Werten: Wie groß ist x?", "answer": 12.5, "tolerance": 0.1, "unit": "mm", "explanation": "Der Rechenweg." },
+        { "type": "case", "level": 3, "title": "Kurzer Titel", "text": "Die Ausgangslage mit allen Angaben.", "parts": [
+          { "type": "number", "question": "Erster Schritt: Was ergibt die Rechnung?", "answer": 2, "explanation": "Der Rechenweg." },
+          { "type": "binary", "question": "Was folgt daraus?", "options": ["Erste Folgerung", "Zweite Folgerung"], "answer": 1, "explanation": "Warum." }
+        ], "explanation": "Der rote Faden der ganzen Aufgabe." }
       ]
     }
   ]
@@ -239,6 +249,7 @@ Regeln für das JSON:
 - Der Lückentext enthält genau eine Lücke aus drei Unterstrichen: ___
 - "recall" hat "question" und "answer" (beides Text), keine "options". "order" hat "question" und "items" (3 bis 6 verschiedene Einträge in der richtigen Reihenfolge), kein "answer". "sort" hat "question", "groups" (2 bis 6 verschiedene Texte) und "items" (3 bis 8 Objekte mit "text" und "group"), kein "answer". "shape" gibt es nur bei "order" und "sort" und nur mit dem Wert "pyramid".
 - "variants" ist eine Liste mit 1 bis 5 Fragen (keine Seiten) und steht nur bei Fragen.
+- Zahlen in "number", "estimate", "tolerance", "min", "max", "accept" und "area" stehen ohne Anführungszeichen und mit Dezimalpunkt (12.5, nicht "12,5").
 - "advanced" steht an der Kachel (neben "steps") und ist eine Liste von Fragen (keine Seiten). Jede hat "level" mit dem Wert 2 oder 3 (als Zahl, ohne Anführungszeichen).
 - Gehören mehrere Kurse zum selben Themengebiet (z. B. mehrere Teile einer Vorlesung), gib ihnen dasselbe "group" (z. B. "group": "Fertigungstechnik"). Sie stehen dann auf der Karte beieinander. Sonst lass "group" weg.
 - Nur gerade Anführungszeichen ("), keine Kommentare, kein Komma nach dem letzten Element einer Liste.
@@ -345,6 +356,24 @@ Mit `"shape": "pyramid"` sind die Gruppen Stufen einer Pyramide, die erste Grupp
     { "type": "truefalse", "statement": "Die Lernkartei mit Fächern hat Ebbinghaus erfunden.", "answer": false }
   ] }
 ```
+
+**Weitere Fragetypen** (seit 15.12.2026). Zahlen ohne Anführungszeichen und mit Dezimalpunkt:
+
+```json
+{ "type": "number", "question": "β = 120 mm / 60 mm?", "answer": 2, "tolerance": 0.05, "unit": "" }
+{ "type": "multi", "question": "Welche Passungen haben immer Spiel?", "options": ["H7/g6", "H7/n6", "H7/f7"], "answers": [0, 2] }
+{ "type": "match", "question": "Verbinde.", "pairs": [{ "left": "H7/g6", "right": "Spiel" }, { "left": "H7/n6", "right": "Übergang" }, { "left": "H7/s6", "right": "Übermaß" }] }
+{ "type": "estimate", "question": "Rz beim Honen?", "min": 0.1, "max": 100, "answer": 2, "accept": [1, 4], "unit": "µm", "log": true }
+{ "type": "hotspot", "question": "Wo fehlt das Maß?", "image": { "src": "https://…" }, "area": { "x": 40, "y": 60, "r": 8 } }
+{ "type": "case", "title": "Napf", "text": "Ausgangslage …", "parts": [ { "type": "number", "question": "β?", "answer": 2 }, { "type": "binary", "question": "Ein Zug?", "options": ["Ja", "Nein"], "answer": 1 } ] }
+```
+
+- `number`: richtig bei höchstens `tolerance` Abweichung (ohne Angabe 1 %); man tippt Komma oder Punkt.
+- `multi`: richtig nur mit genau den richtigen Antworten; mindestens eine Antwort ist falsch.
+- `match`: 3 bis 6 Paare, die rechten Teile werden gemischt.
+- `estimate`: richtig im Bereich `accept` (ohne Angabe ±5 % der Skala um `answer`); `log` für Größenordnungen.
+- `hotspot`: `area` in Prozent des Bildes (x von links, y von oben, r als Anteil der Breite).
+- `case`: 2 bis 4 Teilfragen ohne Varianten; ein Lernstand, richtig nur, wenn alle Teile stimmen.
 
 **Schwerere Fragen** (freiwillig, an der Kachel): `"advanced"` steht neben `"steps"` und ist eine Liste von Fragen, jede mit `"level": 2` (Anwenden) oder `"level": 3` (Experte). Sie kommen nicht beim Lernen der Kachel dran. Sind alle Kacheln eines Kurses fertig, erscheint im Kursblatt und in der Wissensbank die Leiste **Grundlagen | Anwenden | Experte**; mit einer höheren Stufe mischt „Wissen stärken“ neue schwerere Fragen ein (etwa ein Drittel einer Runde), danach laufen sie normal durch die Wiederholung.
 

@@ -2673,3 +2673,366 @@
 .question-card .q-feedback {
   background: color-mix(in srgb, var(--text) 6%, var(--surface));
 }
+
+/* ==========================================================================
+   Neue Fragetypen (15.12.2026): Zahl eingeben, mehrere richtig, Paare verbinden,
+   Schätzen, Bild antippen, Fallstudie. Gleiche Tasten-Optik wie die Antworten.
+   ========================================================================== */
+
+/* ---- Zahl eingeben ---- */
+.q-number {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.9rem 0.35rem 0.35rem;
+  border-radius: 14px;
+  background: var(--key);
+  box-shadow: inset 0 0 0 2px var(--key-edge);
+}
+
+.q-number[data-state='correct'] {
+  background: var(--correct-soft);
+  color: var(--correct);
+  box-shadow: inset 0 0 0 2px var(--correct);
+}
+
+.q-number[data-state='wrong'] {
+  background: var(--wrong-soft);
+  color: var(--wrong);
+  box-shadow: inset 0 0 0 2px var(--wrong);
+}
+
+.q-number-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 0.75rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 calc(1.25rem * var(--font-scale)) var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.q-number-input:focus-visible {
+  outline: 2px solid var(--course);
+  outline-offset: 1px;
+}
+
+.q-number[data-state='correct'] .q-number-input,
+.q-number[data-state='wrong'] .q-number-input {
+  background: transparent;
+  color: inherit;
+}
+
+.q-number-unit {
+  flex: none;
+  font: 700 1.05rem var(--font-ui);
+}
+
+/* ---- Mehrere richtig: Kästchen rechts ---- */
+.q-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 30%, var(--surface));
+}
+
+.question-card .q-option[data-state='chosen'] {
+  background: color-mix(in srgb, var(--course) 16%, var(--surface));
+  box-shadow:
+    inset 0 0 0 2px var(--course),
+    0 var(--key-depth) 0 var(--key-edge);
+}
+
+.q-option[data-state='chosen'] .q-check {
+  background: var(--course);
+  color: #fff;
+  box-shadow: none;
+}
+
+.q-option[data-state='correct'] .q-check {
+  background: var(--correct);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+.q-option[data-state='wrong'] .q-check {
+  background: var(--wrong);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+/* richtig, aber nicht gewählt: gestrichelt grün */
+.question-card .q-option[data-state='missed'] {
+  transform: translateY(var(--key-depth));
+  background: transparent;
+  color: var(--correct);
+  box-shadow: none;
+  outline: 2px dashed var(--correct);
+  outline-offset: -2px;
+}
+
+.q-option[data-state='missed'] .q-check {
+  color: var(--correct);
+  box-shadow: inset 0 0 0 2px var(--correct);
+}
+
+/* ---- Paare verbinden ---- */
+.q-match {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.q-match-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 3.2rem;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 14px;
+  background: var(--key);
+  color: var(--text);
+  font: 600 calc(0.95rem * var(--font-scale)) / 1.3 var(--font-text);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.q-match-left {
+  font-weight: 700;
+}
+
+.q-match-right {
+  min-height: 2.2rem;
+  display: flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.q-match-row[data-state='empty'] .q-match-right {
+  background: transparent;
+  border: 2px dashed color-mix(in srgb, var(--text) 20%, var(--surface));
+}
+
+.q-match-row[data-state='active'] {
+  box-shadow: inset 0 0 0 2px var(--course);
+}
+
+.q-match-row[data-state='active'] .q-match-right {
+  border: 2px dashed var(--course);
+  color: var(--course);
+  justify-content: center;
+}
+
+.q-match-row[data-state='correct'] {
+  background: var(--correct-soft);
+  color: var(--correct);
+}
+
+.q-match-row[data-state='wrong'] {
+  background: var(--wrong-soft);
+  color: var(--wrong);
+}
+
+.q-match-row:disabled {
+  cursor: default;
+}
+
+/* ---- Schätzen ---- */
+.q-estimate {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.q-estimate-value {
+  justify-self: center;
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+  background: var(--key);
+  font: 800 calc(1.2rem * var(--font-scale)) var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.q-estimate[data-state='idle'] .q-estimate-value {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.q-estimate-track {
+  position: relative;
+  padding: 0.6rem 0;
+}
+
+.q-estimate-range {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  background: transparent;
+  accent-color: var(--course);
+}
+
+.q-estimate-accept {
+  position: absolute;
+  top: 50%;
+  height: 14px;
+  transform: translateY(-50%);
+  border-radius: 7px;
+  background: var(--correct-soft);
+  box-shadow: inset 0 0 0 2px var(--correct);
+}
+
+.q-estimate-answer {
+  position: absolute;
+  top: 0.15rem;
+  bottom: 0.15rem;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--correct);
+}
+
+.q-estimate-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.q-estimate-note {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* ---- Bild antippen ---- */
+.q-hotspot {
+  margin: 0;
+}
+
+.q-hotspot-frame {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.q-hotspot-frame[data-answered='true'] {
+  cursor: default;
+}
+
+.q-hotspot-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.q-hotspot-area {
+  position: absolute;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--correct) 22%, transparent);
+  box-shadow: 0 0 0 3px var(--correct);
+  pointer-events: none;
+}
+
+.q-hotspot-point {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: var(--course);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 2px 6px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.q-hotspot-credit {
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+/* ---- Fallstudie ---- */
+.q-case {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.q-case-text {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--course) 9%, var(--surface));
+  font-family: var(--font-text);
+  font-size: calc(1rem * var(--font-scale));
+  line-height: 1.5;
+}
+
+.q-case-figure {
+  margin: 0;
+}
+
+.q-case-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.q-case-figure figcaption {
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.q-part {
+  display: grid;
+  gap: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.q-part .q-title {
+  font-size: calc(1.1rem * var(--font-scale));
+}
+
+/* Teilfragen: nichts darf die Karte verbreitern, Knöpfe dürfen umbrechen */
+.q-case > *,
+.q-part > * {
+  min-width: 0;
+}
+
+.q-part .q-actions {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.q-part .q-btn {
+  white-space: normal;
+  line-height: 1.2;
+}

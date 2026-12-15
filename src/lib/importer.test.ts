@@ -409,3 +409,69 @@ describe('Schwerere Fragen („advanced“)', () => {
     assert.equal('advanced' in result.courses[0].tiles[0], false)
   })
 })
+
+describe('Neue Fragetypen im Import', () => {
+  const withSteps = (...steps: object[]) => json(course({ tiles: [tile({ steps: [{ type: 'text', text: 'Seite.' }, ...steps] })] }))
+  const ok = (raw: string) => {
+    const result = parseCourses(raw)
+    assert.ok(result.ok, result.ok ? '' : result.errors.join('\n'))
+    return result.courses[0].tiles[0].steps.slice(1)
+  }
+  const image = { src: 'https://upload.wikimedia.org/x.png', alt: 'Zeichnung' }
+
+  it('übernimmt alle sechs Typen', () => {
+    const steps = ok(
+      withSteps(
+        { type: 'number', question: 'β?', answer: 2, tolerance: 0.05, unit: '' },
+        { type: 'multi', question: 'Welche?', options: ['A', 'B', 'C'], answers: [2, 0] },
+        { type: 'match', question: 'Verbinde', pairs: [{ left: 'a', right: '1' }, { left: 'b', right: '2' }, { left: 'c', right: '3' }] },
+        { type: 'estimate', question: 'Wie rau?', min: 0.1, max: 100, answer: 2, accept: [1, 4], unit: 'µm', log: true },
+        { type: 'hotspot', question: 'Wo?', image, area: { x: 40, y: 60, r: 8 } },
+        {
+          type: 'case',
+          title: 'Napf',
+          text: 'Ausgangslage.',
+          parts: [
+            { type: 'number', question: 'β?', answer: 2 },
+            { type: 'binary', question: 'Ein Zug?', options: ['Ja', 'Nein'], answer: 1 },
+          ],
+          variants: [{ type: 'case', text: 'Andere Lage.', parts: [{ type: 'truefalse', statement: 'S', answer: true }, { type: 'number', question: 'x?', answer: 1 }] }],
+        },
+      ),
+    )
+    assert.deepEqual(steps.map((s) => s.type), ['number', 'multi', 'match', 'estimate', 'hotspot', 'case'])
+    const [number, multi, , estimate, , study] = steps
+    assert.ok(number.type === 'number' && number.tolerance === 0.05 && !('unit' in number))
+    assert.ok(multi.type === 'multi' && multi.answers.join() === '0,2')
+    assert.ok(estimate.type === 'estimate' && estimate.log === true && estimate.accept?.join() === '1,4')
+    assert.ok(study.type === 'case' && study.parts.length === 2 && study.variants?.length === 1)
+  })
+
+  it('meldet Fehler verständlich', () => {
+    const first = (step: object) => errorsOf(withSteps(step))[0]
+    assert.match(first({ type: 'number', question: '?', answer: '12,5' }), /„answer“ muss eine Zahl sein/)
+    assert.match(first({ type: 'number', question: '?', answer: 1, tolerance: -1 }), /„tolerance“/)
+    assert.match(first({ type: 'multi', question: '?', options: ['A', 'B', 'C'], answers: [] }), /„answers“/)
+    assert.match(first({ type: 'multi', question: '?', options: ['A', 'B', 'C'], answers: [0, 1, 2] }), /Mindestens eine Antwort muss falsch sein/)
+    assert.match(first({ type: 'match', question: '?', pairs: [{ left: 'a', right: '1' }, { left: 'a', right: '2' }, { left: 'c', right: '3' }] }), /doppelt/)
+    assert.match(first({ type: 'estimate', question: '?', min: 10, max: 1, answer: 5 }), /min kleiner als max/)
+    assert.match(first({ type: 'estimate', question: '?', min: 0, max: 10, answer: 5, log: true }), /logarithmische/)
+    assert.match(first({ type: 'estimate', question: '?', min: 0, max: 10, answer: 5, accept: [6, 8] }), /„accept“/)
+    assert.match(first({ type: 'hotspot', question: '?', area: { x: 1, y: 1, r: 1 } }), /„image“ fehlt/)
+    assert.match(first({ type: 'hotspot', question: '?', image, area: { x: 120, y: 1, r: 1 } }), /„area“/)
+    assert.match(first({ type: 'case', text: 'Lage', parts: [{ type: 'number', question: '?', answer: 1 }] }), /2 bis 4 Teilfragen/)
+    assert.match(
+      first({ type: 'case', text: 'Lage', parts: [{ type: 'text', text: 'x' }, { type: 'number', question: '?', answer: 1 }] }),
+      /Teil a\).*keine Seite/,
+    )
+    assert.match(
+      first({
+        type: 'case',
+        text: 'Lage',
+        parts: [{ type: 'number', question: '?', answer: 1, variants: [{ type: 'number', question: '!', answer: 2 }] }, { type: 'number', question: '?', answer: 1 }],
+      }),
+      /Teilfragen haben keine Varianten/,
+    )
+    assert.match(first({ type: 'case', text: 'Lage', parts: [{ type: 'choice', question: '?', options: ['A'], answer: 0 }, { type: 'number', question: '?', answer: 1 }] }), /Teil a\).*„options“/)
+  })
+})

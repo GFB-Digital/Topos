@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { draftCorrect, draftReady, initialDraft, matchPlace, type Draft } from '../../lib/answers.ts'
 import { CLOZE_GAP } from '../../lib/importer.ts'
 import {
   correctLabel,
@@ -17,6 +18,8 @@ import { Icon } from '../Icon.tsx'
 import { InlineText, RichText } from '../RichText.tsx'
 import { sideBySide } from '../../lib/pyramid.ts'
 import { Levels, type LevelView } from './Levels.tsx'
+import { EstimateSlider, HotspotImage, MatchPairs, MultiOptions, NumberInput, toggleMulti } from './AnswerInputs.tsx'
+import { CaseStudy } from './CaseStudy.tsx'
 
 interface Result {
   correct: boolean
@@ -32,6 +35,16 @@ export interface QuestionSnapshot {
   picked: number[]
   /** Zuordnen: Gruppe je Eintrag (-1 = noch nicht einsortiert) */
   placement?: number[]
+  /** Zahl, mehrere richtige, Paare, Schätzen, Bild: die Eingabe */
+  draft?: Draft | null
+  /** Fallstudie: die Teilfragen */
+  parts?: CaseSnapshot
+}
+
+/** Fallstudie: Stand und Ergebnis je Teilfrage */
+export interface CaseSnapshot {
+  parts: (QuestionSnapshot | undefined)[]
+  correct: boolean[]
 }
 
 const KIND_LABEL: Record<QuestionStep['type'], string> = {
@@ -42,6 +55,31 @@ const KIND_LABEL: Record<QuestionStep['type'], string> = {
   recall: 'Karteikarte',
   order: 'Reihenfolge',
   sort: 'Zuordnen',
+  number: 'Zahl eingeben',
+  multi: 'Mehrere richtig',
+  match: 'Paare verbinden',
+  estimate: 'Schätzen',
+  hotspot: 'Bild antippen',
+  case: 'Fallstudie',
+}
+
+/** Erste Anzeige: Antworten mischen (bei Reihenfolge und Paaren nie schon richtig) */
+function initialOrder(step: QuestionStep): number[] {
+  switch (step.type) {
+    case 'order':
+      return scrambled(step.items.length)
+    case 'match':
+      return scrambled(step.pairs.length)
+    case 'sort':
+      return shuffledIndices(step.items.length)
+    case 'choice':
+    case 'binary':
+    case 'cloze':
+    case 'multi':
+      return shuffledIndices(step.options.length)
+    default:
+      return []
+  }
 }
 
 /** Wischweg (px), ab dem bei Entweder-oder eine Antwort gewählt ist */
@@ -66,6 +104,9 @@ export function QuestionCard({
   onAnswer,
   onNext,
   onReread,
+  embedded = false,
+  partLabel,
+  nextLabel,
 }: {
   step: QuestionStep
   /** z. B. Kachel-Titel, unten auf der Karte */
@@ -81,19 +122,15 @@ export function QuestionCard({
   onNext: () => void
   /** nach dem Antworten: die Seite öffnen, auf der der Inhalt steht (nicht in Prüfungen) */
   onReread?: () => void
+  /** Teilfrage einer Fallstudie: ohne Kartenrahmen, ohne Wiederholungshinweis */
+  embedded?: boolean
+  /** Teilfrage: „Teil a) von 3“ statt der Fragenart */
+  partLabel?: string
+  /** Teilfrage: Text des Weiter-Knopfs; ohne Angabe (letzter Teil) kein Knopf */
+  nextLabel?: string
 }) {
   // Antworten einmal pro Anzeige mischen
-  const [order] = useState(
-    () =>
-      saved?.order ??
-      (step.type === 'order'
-        ? scrambled(step.items.length)
-        : step.type === 'sort'
-          ? shuffledIndices(step.items.length)
-          : step.type === 'truefalse' || step.type === 'recall'
-            ? []
-            : shuffledIndices(step.options.length)),
-  )
+  const [order] = useState(() => saved?.order ?? initialOrder(step))
   const [result, setResult] = useState<Result | null>(saved?.result ?? null)
   /** Karteikarte: Antwort aufgedeckt */
   const [revealed, setRevealed] = useState(saved?.revealed ?? false)
@@ -103,6 +140,10 @@ export function QuestionCard({
   const [placement, setPlacement] = useState<number[]>(
     () => saved?.placement ?? (step.type === 'sort' ? step.items.map(() => -1) : []),
   )
+  /** Zahl, mehrere richtige, Paare, Schätzen, Bild: die bisherige Eingabe */
+  const [draft, setDraft] = useState<Draft | null>(() => saved?.draft ?? initialDraft(step))
+  /** Fallstudie: Ergebnis der Teilfragen */
+  const [caseSnap, setCaseSnap] = useState<CaseSnapshot | undefined>(saved?.parts)
   const feedbackRef = useRef<HTMLDivElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -110,15 +151,15 @@ export function QuestionCard({
   /** Beim Zurückblättern nicht ans Kartenende springen */
   const restored = useRef(saved !== undefined)
 
-  const finish = (next: Result, revealedNow = revealed) => {
+  const finish = (next: Result, revealedNow = revealed, partsNow = caseSnap) => {
     if (result) return
     setResult(next)
-    onAnswer(next.correct, { order, result: next, revealed: revealedNow, picked, placement })
+    onAnswer(next.correct, { order, result: next, revealed: revealedNow, picked, placement, draft, parts: partsNow })
     if (exam) onNext()
   }
 
   useEffect(() => {
-    if (!result) return
+    if (!result || (embedded && !nextLabel)) return
     if (restored.current) {
       restored.current = false
       return
@@ -128,7 +169,8 @@ export function QuestionCard({
   }, [result])
 
   // ---- Fragen mit vorgegebenen Antworten ----
-  const optionStep = step.type === 'recall' || step.type === 'order' || step.type === 'sort' ? null : step
+  const optionStep =
+    step.type === 'choice' || step.type === 'binary' || step.type === 'cloze' || step.type === 'truefalse' ? step : null
   const choices = optionStep ? questionChoices(optionStep, order) : []
   const correct = optionStep ? correctValue(optionStep) : -1
   const decide = (selected: number | null) => finish({ selected, correct: selected !== null && selected === correct })
@@ -164,6 +206,18 @@ export function QuestionCard({
   }
   const checkSort = () => step.type === 'sort' && finish({ selected: 1, correct: sortCorrect(step, placement) })
 
+  // ---- Zahl, mehrere richtige, Paare, Schätzen, Bild ----
+  const ready = draftReady(step, draft)
+  const checkDraft = () => {
+    if (ready) finish({ selected: 1, correct: draftCorrect(step, draft) })
+  }
+
+  // ---- Fallstudie ----
+  const caseDone = (correct: boolean, snapshot: CaseSnapshot) => {
+    setCaseSnap(snapshot)
+    finish({ selected: 1, correct }, revealed, snapshot)
+  }
+
   const giveUp = () => {
     setRevealed(true)
     finish({ selected: null, correct: false }, true)
@@ -177,7 +231,22 @@ export function QuestionCard({
       }
       return
     }
-    if (step.type === 'recall') {
+    if (step.type === 'case' || step.type === 'number') {
+      // Fallstudie: die Teilfragen reagieren selbst; Zahl: Enter im Eingabefeld prüft
+      return
+    } else if (draft) {
+      if (draft.kind === 'multi' && /^[1-9]$/.test(event.key)) {
+        const option = order[Number(event.key) - 1]
+        if (option !== undefined) setDraft(toggleMulti(draft, option))
+      } else if (draft.kind === 'match' && /^[1-9]$/.test(event.key)) {
+        const free = order.filter((pair) => !draft.assign.includes(pair))
+        const pair = free[Number(event.key) - 1]
+        if (pair !== undefined) setDraft(matchPlace(draft, pair))
+      } else if (event.key === 'Enter' && ready && !isOnButton(event)) {
+        event.preventDefault()
+        checkDraft()
+      }
+    } else if (step.type === 'recall') {
       if (!revealed && (event.key === 'Enter' || event.key === ' ') && !isOnButton(event)) {
         event.preventDefault()
         reveal()
@@ -412,6 +481,51 @@ export function QuestionCard({
         )}
       </>
     )
+  } else if (step.type === 'number' && draft?.kind === 'number') {
+    body = (
+      <>
+        <h2 className="q-title"><RichText text={step.question} /></h2>
+        <NumberInput step={step} draft={draft} onChange={setDraft} answered={result !== null} onSubmit={checkDraft} />
+        {!result && <p className="q-hint">Komma oder Punkt als Dezimalzeichen. Enter oder „Prüfen“ wertet aus.</p>}
+      </>
+    )
+  } else if (step.type === 'multi' && draft?.kind === 'multi') {
+    body = (
+      <>
+        <h2 className="q-title"><RichText text={step.question} /></h2>
+        {!result && <p className="q-hint">Mehrere Antworten können richtig sein. Wähle alle, die stimmen.</p>}
+        <MultiOptions step={step} draft={draft} onChange={setDraft} answered={result !== null} order={order} />
+      </>
+    )
+  } else if (step.type === 'match' && draft?.kind === 'match') {
+    body = (
+      <>
+        <h2 className="q-title"><RichText text={step.question} /></h2>
+        <MatchPairs step={step} draft={draft} onChange={setDraft} answered={result !== null} order={order} />
+        {!result && (
+          <p className="q-hint">
+            Tippe das passende Kärtchen für die markierte Zeile an. Eine Zeile antippen wählt sie aus oder löst ihr Paar.
+          </p>
+        )}
+      </>
+    )
+  } else if (step.type === 'estimate' && draft?.kind === 'estimate') {
+    body = (
+      <>
+        <h2 className="q-title"><RichText text={step.question} /></h2>
+        <EstimateSlider step={step} draft={draft} onChange={setDraft} answered={result !== null} />
+      </>
+    )
+  } else if (step.type === 'hotspot' && draft?.kind === 'hotspot') {
+    body = (
+      <>
+        <h2 className="q-title"><RichText text={step.question} /></h2>
+        <HotspotImage step={step} draft={draft} onChange={setDraft} answered={result !== null} />
+        {!result && <p className="q-hint">Tippe auf die Stelle im Bild. Du kannst neu tippen, bis du prüfst.</p>}
+      </>
+    )
+  } else if (step.type === 'case') {
+    body = <CaseStudy step={step} exam={exam} saved={saved?.parts} onDone={caseDone} />
   } else if (step.type === 'binary') {
     body = (
       <div className="q-binary" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
@@ -442,7 +556,7 @@ export function QuestionCard({
         <div className="q-options q-options--row">{choices.map((choice, i) => option(choice, '', i + 1))}</div>
       </>
     )
-  } else {
+  } else if (step.type === 'choice') {
     body = (
       <>
         <h2 className="q-title"><RichText text={step.question} /></h2>
@@ -461,14 +575,15 @@ export function QuestionCard({
         ? 'Kein Problem, jetzt weißt du es.'
         : 'Nicht ganz.'
 
-  // Stapel: höchstens zwei Karten dahinter, auch wenn noch mehr kommen
-  return (
-    <div className="card-stack" data-more={Math.min(2, Math.max(0, remaining))}>
-      <div className="session-card question-card step-enter" aria-label={stripMarkup(questionText(step))}>
+  const caseRight = caseSnap?.correct.filter(Boolean).length ?? 0
+  const usesCheck = step.type === 'order' || step.type === 'sort' || draft !== null
+
+  const content = (
+    <>
         <div className="q-head">
           <span className="q-head-kind">
             <Icon name={retry ? 'shieldFilled' : 'shield'} size={16} />
-            {retry ? 'Noch einmal' : KIND_LABEL[step.type]}
+            {partLabel ?? (retry ? 'Noch einmal' : KIND_LABEL[step.type])}
           </span>
           {remaining > 0 && <span className="q-head-left">noch {remaining}</span>}
         </div>
@@ -478,6 +593,29 @@ export function QuestionCard({
         {result && !exam && (
           <div ref={feedbackRef} className="q-feedback" role="status">
             <p className="q-feedback-title">{feedbackTitle}</p>
+            {step.type === 'case' && caseSnap && (
+              <p className="q-feedback-solution">
+                {caseRight} von {step.parts.length} Teilen richtig.
+                {caseRight < step.parts.length && ' Gewertet wird die Fallstudie als Ganzes.'}
+              </p>
+            )}
+            {!result.correct && step.type === 'match' && (
+              <div className="q-feedback-solution">
+                <p>Richtige Paare:</p>
+                <ul className="q-solution-list q-solution-sort">
+                  {step.pairs.map((pair, i) => (
+                    <li key={i}>
+                      <strong><InlineText text={pair.left} /></strong>
+                      {' → '}
+                      <InlineText text={pair.right} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!result.correct && step.type === 'hotspot' && (
+              <p className="q-feedback-solution">Die richtige Stelle ist im Bild markiert.</p>
+            )}
             {!result.correct && step.type === 'sort' && (
               <div className="q-feedback-solution">
                 <p>So gehört es:</p>
@@ -509,7 +647,7 @@ export function QuestionCard({
                 </ol>
               </div>
             )}
-            {!result.correct && step.type !== 'recall' && step.type !== 'order' && step.type !== 'sort' && (
+            {!result.correct && (optionStep || step.type === 'number' || step.type === 'multi') && (
               <p className="q-feedback-solution">
                 {step.type === 'truefalse' ? (
                   correctLabel(step)
@@ -525,7 +663,7 @@ export function QuestionCard({
                 <RichText text={step.explanation} />
               </p>
             )}
-            {!result.correct && (
+            {!result.correct && !embedded && (
               <p className="q-feedback-again">
                 <Icon name="shieldFilled" size={14} /> Diese Frage kommt am Ende noch einmal.
               </p>
@@ -540,32 +678,53 @@ export function QuestionCard({
               Nachlesen
             </button>
           ) : (
-            <button
-              type="button"
-              className="q-btn q-btn--light"
-              disabled={result !== null || (step.type === 'recall' && revealed)}
-              onClick={giveUp}
-            >
-              Weiß ich nicht
-            </button>
+            step.type !== 'case' &&
+            !(embedded && result) && (
+              <button
+                type="button"
+                className="q-btn q-btn--light"
+                disabled={result !== null || (step.type === 'recall' && revealed)}
+                onClick={giveUp}
+              >
+                Weiß ich nicht
+              </button>
+            )
           )}
-          {(step.type === 'order' || step.type === 'sort') && !result ? (
+          {usesCheck && !result ? (
             <button
               type="button"
               className="q-btn q-btn--next"
-              disabled={step.type === 'order' ? !orderDone : !sortDone}
-              onClick={step.type === 'order' ? checkOrder : checkSort}
+              disabled={step.type === 'order' ? !orderDone : step.type === 'sort' ? !sortDone : !ready}
+              onClick={step.type === 'order' ? checkOrder : step.type === 'sort' ? checkSort : checkDraft}
             >
               Prüfen
             </button>
           ) : (
-            !exam && (
+            !exam &&
+            (!embedded || nextLabel) && (
               <button ref={nextRef} type="button" className="q-btn q-btn--next" disabled={result === null} onClick={onNext}>
-                Weiter
+                {embedded ? nextLabel : 'Weiter'}
               </button>
             )
           )}
         </div>
+    </>
+  )
+
+  // Teilfrage einer Fallstudie: ohne eigenen Kartenrahmen
+  if (embedded) {
+    return (
+      <section className="q-part" aria-label={partLabel}>
+        {content}
+      </section>
+    )
+  }
+
+  // Stapel: höchstens zwei Karten dahinter, auch wenn noch mehr kommen
+  return (
+    <div className="card-stack" data-more={Math.min(2, Math.max(0, remaining))}>
+      <div className="session-card question-card step-enter" aria-label={stripMarkup(questionText(step))}>
+        {content}
 
         <footer className="q-footer">
           <span className="q-footer-context">{context}</span>

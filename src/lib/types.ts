@@ -109,9 +109,104 @@ export interface SortStep extends QuestionBase {
   explanation?: string
 }
 
+/** Zahl eintippen: richtig, wenn die Eingabe höchstens `tolerance` von `answer` abweicht */
+export interface NumberStep extends QuestionBase {
+  type: 'number'
+  question: string
+  answer: number
+  /** erlaubte Abweichung in derselben Einheit; ohne Angabe 1 % der Antwort */
+  tolerance?: number
+  /** Einheit hinter dem Eingabefeld, z. B. „mm“ oder „kN“ */
+  unit?: string
+  explanation?: string
+}
+
+/** Mehrere richtige ankreuzen: richtig nur, wenn genau die richtigen gewählt sind */
+export interface MultiStep extends QuestionBase {
+  type: 'multi'
+  question: string
+  /** 3 bis 7 Antworten, werden gemischt */
+  options: string[]
+  /** Nummern der richtigen Antworten in `options` (mindestens eine) */
+  answers: number[]
+  explanation?: string
+}
+
+/** Ein Paar beim Verbinden: links ein Begriff, rechts das Gegenstück */
+export interface MatchPair {
+  left: string
+  right: string
+}
+
+/** Paare verbinden: zu jedem Eintrag links das passende rechts (3 bis 6 Paare) */
+export interface MatchStep extends QuestionBase {
+  type: 'match'
+  question: string
+  pairs: MatchPair[]
+  explanation?: string
+}
+
+/** Schätzen mit Schieberegler: richtig, wenn der Wert in `accept` liegt */
+export interface EstimateStep extends QuestionBase {
+  type: 'estimate'
+  question: string
+  min: number
+  max: number
+  /** bester Wert (wird nach der Antwort gezeigt) */
+  answer: number
+  /** Bereich, der als richtig gilt: [von, bis]; ohne Angabe ±5 % der Skala um `answer` */
+  accept?: [number, number]
+  unit?: string
+  /** logarithmische Skala (für Größenordnungen, z. B. 0,1 bis 100 µm) */
+  log?: boolean
+  explanation?: string
+}
+
+/** Stelle im Bild, Angaben in Prozent: x von links, y von oben, r als Anteil der Bildbreite */
+export interface HotspotArea {
+  x: number
+  y: number
+  r: number
+}
+
+/** Bild antippen: richtig, wenn der Punkt in `area` liegt */
+export interface HotspotStep extends QuestionBase {
+  type: 'hotspot'
+  question: string
+  image: ImageRef
+  area: HotspotArea
+  explanation?: string
+}
+
+/**
+ * Fallstudie: eine Ausgangslage und 2 bis 3 Teilfragen, die aufeinander aufbauen.
+ * Ein gemeinsamer Lernstand; richtig nur, wenn alle Teile richtig sind.
+ */
+export interface CaseStep extends QuestionBase {
+  type: 'case'
+  /** Ausgangslage (Absätze mit Leerzeile, **fett** und Code erlaubt) */
+  text: string
+  title?: string
+  image?: ImageRef
+  /** Teilfragen; keine Fallstudie und keine Varianten darin */
+  parts: QuestionStep[]
+  explanation?: string
+}
+
 /** Fragen, bei denen man eine von mehreren vorgegebenen Antworten wählt */
 export type OptionStep = ChoiceStep | BinaryStep | ClozeStep
-export type QuestionStep = OptionStep | TrueFalseStep | RecallStep | OrderStep | SortStep
+export type QuestionStep =
+  | OptionStep
+  | TrueFalseStep
+  | RecallStep
+  | OrderStep
+  | SortStep
+  | NumberStep
+  | MultiStep
+  | MatchStep
+  | EstimateStep
+  | HotspotStep
+  | CaseStep
 export type Step = TextStep | QuestionStep
 
 /** Eine Kachel = eine kurze Lerneinheit */
