@@ -19,6 +19,7 @@ import {
   numberCorrect,
   parseNumber,
   roundSignificant,
+  toggleSign,
 } from './answers.ts'
 import { correctLabel, guessChance } from './model.ts'
 import type { CaseStep, EstimateStep, HotspotStep, MatchStep, MultiStep, NumberStep } from './types.ts'
@@ -33,6 +34,14 @@ describe('Zahl eingeben', () => {
     assert.equal(parseNumber('-0,007'), -0.007)
     assert.equal(parseNumber('2,5e3'), 2500)
     assert.equal(parseNumber(',5'), 0.5)
+  })
+
+  it('wechselt das Vorzeichen per Knopf', () => {
+    assert.equal(toggleSign('7'), '−7')
+    assert.equal(toggleSign('−7'), '7')
+    assert.equal(toggleSign('-0,5'), '0,5')
+    assert.equal(toggleSign(''), '−')
+    assert.equal(parseNumber(toggleSign('7')), -7)
   })
 
   it('lehnt Text und Leeres ab', () => {

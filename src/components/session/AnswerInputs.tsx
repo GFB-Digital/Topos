@@ -12,6 +12,7 @@ import {
   matchSelect,
   numberCorrect,
   parseNumber,
+  toggleSign,
   withUnit,
   type Draft,
 } from '../../lib/answers.ts'
@@ -58,6 +59,17 @@ export function NumberInput({ step, draft, onChange, answered, onSubmit }: Input
         readOnly={answered}
         onChange={(event) => onChange({ kind: 'number', text: event.target.value })}
       />
+      {!answered && (
+        // Die Zahlentastatur des iPhones hat kein Minus: Vorzeichen per Knopf wechseln
+        <button
+          type="button"
+          className="q-number-sign"
+          aria-label="Vorzeichen wechseln"
+          onClick={() => onChange({ kind: 'number', text: toggleSign(draft.text) })}
+        >
+          ±
+        </button>
+      )}
       {step.unit && <span className="q-number-unit">{step.unit}</span>}
       {state === 'correct' && <Icon name="check" size={20} />}
       {state === 'wrong' && <Icon name="close" size={20} />}

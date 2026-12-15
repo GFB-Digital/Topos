@@ -23,6 +23,12 @@ export function parseNumber(input: string): number | null {
   return Number.isFinite(value) ? value : null
 }
 
+/** Vorzeichen der Eingabe wechseln: „7“ → „−7“ → „7“ (Minus als U+2212, wie im Kurstext) */
+export function toggleSign(text: string): string {
+  const trimmed = text.trim()
+  return /^[-−–]/.test(trimmed) ? trimmed.slice(1) : `−${trimmed}`
+}
+
 /** Zahl auf Deutsch, ohne unnötige Nachkommastellen: 1.234,5 */
 export function formatNumber(value: number, maxDigits = 6): string {
   return value.toLocaleString('de-DE', { maximumFractionDigits: maxDigits })
