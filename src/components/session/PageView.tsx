@@ -15,7 +15,7 @@ const MODES: { value: ReadingMode; label: string }[] = [
 ]
 
 /** Bild mit Quellenangabe; Antippen öffnet die Großansicht. Fehlt es (falscher Link, offline), erscheint ein Hinweis */
-function Figure({ image }: { image: ImageRef }) {
+export function Figure({ image }: { image: ImageRef }) {
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [zoomed, setZoomed] = useState(false)
@@ -50,10 +50,13 @@ function Figure({ image }: { image: ImageRef }) {
 
 /** Inhalt einer Leseseite im normalen Modus (auch beim Nachlesen aus einer Frage) */
 export function PageArticle({ step }: { step: TextStep }) {
+  const blocks = pageBlocks(step.text)
+  // Bild nach dem Absatz, der es nennt (Standard: nach dem ersten); zu große Angaben → nach dem letzten
+  const imageAt = Math.min(Math.max(1, step.imageAfter ?? 1), blocks.length) - 1
   return (
     <article className="reading-text">
       {step.title && <h2 className="reading-title">{step.title}</h2>}
-      {pageBlocks(step.text).map((block, i) => (
+      {blocks.map((block, i) => (
         <div key={i}>
           {block.kind === 'code' ? (
             // tabIndex: breite Blöcke lassen sich auch per Tastatur seitlich scrollen
@@ -65,8 +68,7 @@ export function PageArticle({ step }: { step: TextStep }) {
               <InlineText text={block.text} />
             </p>
           )}
-          {/* Bild nach dem ersten Absatz */}
-          {i === 0 && step.image && <Figure image={step.image} />}
+          {i === imageAt && step.image && <Figure image={step.image} />}
         </div>
       ))}
     </article>

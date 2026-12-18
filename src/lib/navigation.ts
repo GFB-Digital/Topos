@@ -14,8 +14,8 @@ export type View =
   | { name: 'course'; courseId: string; tileId?: string }
   /** Kachel lernen, nur lesen oder erneut lernen */
   | { name: 'tile'; courseId: string; tileId: string; mode: TileMode }
-  /** Wissen stärken (alle Kurse oder einer); round zählt „Noch eine Runde“; hard = nur schwierige Fragen */
-  | { name: 'review'; courseId?: string; round: number; hard?: boolean }
+  /** Wissen stärken (alle Kurse, ein Kurs oder mit tileId eine Kachel); round zählt „Noch eine Runde“; hard = nur schwierige Fragen */
+  | { name: 'review'; courseId?: string; tileId?: string; round: number; hard?: boolean }
   /** Prüfung über einen Kurs */
   | { name: 'exam'; courseId: string; round: number }
   | { name: 'smart' }

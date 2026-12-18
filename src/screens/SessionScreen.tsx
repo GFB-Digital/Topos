@@ -29,7 +29,7 @@ import {
   type TileMode,
 } from '../lib/session.ts'
 import { formatDue } from '../lib/srs.ts'
-import { dueCards, EXAM, groupByCourse, hardCards, pickForExam, pickForReview, planSmartSession } from '../lib/smart.ts'
+import { dueCards, EXAM, groupByCourse, hardCards, pickForExam, pickForReview, pickForTile, planSmartSession } from '../lib/smart.ts'
 import { addReadingTime, finishReview, finishTile, getAppState, startTile, useAppState, type ReviewResult } from '../lib/store.ts'
 import { currentStreak, dayKey, hasStamp } from '../lib/streak.ts'
 import { isQuestion, type Course, type ReadingMode, type Tile } from '../lib/types.ts'
@@ -44,6 +44,8 @@ export type SessionSpec =
       title: string
       round: number
       courseId?: string
+      /** Runde nur über eine Kachel */
+      tileId?: string
       hard?: boolean
       /** Runde aus nur fälligen Fragen */
       due?: boolean
@@ -473,11 +475,11 @@ function Summary({
     subtitle = spec.title
     primary = { label: 'Fertig', onClick: nav.back }
     // Fällige Runde: Sind noch Fragen fällig, holt der Knopf die nächsten; sonst geht es normal weiter
-    const stillDue = spec.hard ? 0 : dueCards(courses, learn, now, spec.courseId).length
+    const stillDue = spec.hard || spec.tileId ? 0 : dueCards(courses, learn, now, spec.courseId).length
     if (spec.due && stillDue === 0) upNext = 'Alle fälligen Fragen erledigt.'
     secondary = {
       label: stillDue > 0 ? `Nächste fällige (${stillDue})` : spec.due ? 'Weiter stärken' : 'Noch eine Runde',
-      onClick: () => nav.replace({ name: 'review', courseId: spec.courseId, round: spec.round + 1, hard: spec.hard }),
+      onClick: () => nav.replace({ name: 'review', courseId: spec.courseId, tileId: spec.tileId, round: spec.round + 1, hard: spec.hard }),
     }
   }
 
@@ -543,11 +545,14 @@ function Summary({
 /** „Wissen stärken“: wählt die Fragen der Runde einmal beim Öffnen */
 export function ReviewSession({
   courseId,
+  tileId,
   round,
   hard = false,
   nav,
 }: {
   courseId?: string
+  /** nur die Fragen dieser Kachel */
+  tileId?: string
   round: number
   /** nur Fragen, die schon mehrfach falsch waren */
   hard?: boolean
@@ -556,6 +561,12 @@ export function ReviewSession({
   const [spec] = useState<SessionSpec>(() => {
     const { courses, learn, settings } = getAppState()
     const now = Date.now()
+    const tileCourse = tileId ? courses.find((c) => c.id === courseId) : undefined
+    const tile = tileCourse?.tiles.find((t) => t.id === tileId)
+    if (tileCourse && tile) {
+      const refs = pickForTile(tileCourse, tile, learn)
+      return { kind: 'review', refs, title: `Wissen stärken: ${tile.title}`, round, courseId, tileId }
+    }
     const due = !hard && dueCards(courses, learn, now, courseId).length > 0
     const refs = hard
       ? groupByCourse(hardCards(courses, learn, courseId).slice(0, settings.reviewBatch), courses)

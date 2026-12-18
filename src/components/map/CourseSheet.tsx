@@ -222,7 +222,19 @@ export function CourseSheet({
                       </button>
                     ) : (
                       <>
-                        <button type="button" className="btn btn-primary btn-small" onClick={() => relearnTile(tile)}>
+                        {/* Ergänzte Fragen bekommen erst beim erneuten Lernen einen Lernstand → dann ist das der Hauptknopf */}
+                        <button
+                          type="button"
+                          className={added > 0 ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'}
+                          onClick={() => nav.navigate({ name: 'review', courseId: course.id, tileId: tile.id, round: 1 })}
+                        >
+                          <Icon name="shield" size={18} /> Wissen stärken
+                        </button>
+                        <button
+                          type="button"
+                          className={added > 0 ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small'}
+                          onClick={() => relearnTile(tile)}
+                        >
                           <Icon name="bolt" size={18} /> Erneut lernen
                         </button>
                         <button type="button" className="btn btn-secondary btn-small" onClick={() => readTile(tile)}>

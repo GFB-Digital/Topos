@@ -20,6 +20,7 @@ import { sideBySide } from '../../lib/pyramid.ts'
 import { Levels, type LevelView } from './Levels.tsx'
 import { EstimateSlider, HotspotImage, MatchPairs, MultiOptions, NumberInput, toggleMulti } from './AnswerInputs.tsx'
 import { CaseStudy } from './CaseStudy.tsx'
+import { Figure } from './PageView.tsx'
 
 interface Result {
   correct: boolean
@@ -332,7 +333,11 @@ export function QuestionCard({
         <h2 className="q-title"><RichText text={step.question} /></h2>
         {!revealed ? (
           <>
-            <p className="q-hint">Sag dir die Antwort erst selbst, am besten laut. Dann decke sie auf.</p>
+            <p className="q-hint">
+              {step.answerImage
+                ? 'Skizziere oder schreib die Antwort erst auf Papier. Dann decke sie auf und vergleiche.'
+                : 'Sag dir die Antwort erst selbst, am besten laut. Dann decke sie auf.'}
+            </p>
             <button type="button" className="q-reveal" onClick={reveal}>
               Antwort zeigen
             </button>
@@ -344,6 +349,7 @@ export function QuestionCard({
               <p>
                 <RichText text={step.answer} />
               </p>
+              {step.answerImage && <Figure image={step.answerImage} />}
             </div>
             {!result && (
               <div className="q-options q-options--row">

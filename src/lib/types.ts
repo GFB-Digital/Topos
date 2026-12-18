@@ -18,6 +18,8 @@ export interface TextStep {
   title?: string
   text: string
   image?: ImageRef
+  /** Bild nach diesem Absatz zeigen (1 = nach dem ersten, Standard), damit es unter dem Satz steht, der es nennt */
+  imageAfter?: number
 }
 
 /**
@@ -76,6 +78,8 @@ export interface RecallStep extends QuestionBase {
   type: 'recall'
   question: string
   answer: string
+  /** Lösungsbild, erscheint mit der Antwort (z. B. die Skizze, die man vorher selbst zeichnet) */
+  answerImage?: ImageRef
   explanation?: string
 }
 

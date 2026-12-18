@@ -129,6 +129,31 @@ describe('Gültige Kurse importieren', () => {
     assert.deepEqual(b.type === 'text' && b.image, { src: 'https://example.org/b.jpg' })
   })
 
+  it('setzt das Bild auf Wunsch hinter einen späteren Absatz', () => {
+    const image = 'https://example.org/a.jpg'
+    const parse = (step: object) => parseCourses(json(course({ tiles: [tile({ steps: [{ type: 'text', text: 'A\n\nB', image, ...step }] })] })))
+    const later = parse({ imageAfter: 2 })
+    assert.ok(later.ok)
+    assert.equal(later.courses[0].tiles[0].steps[0].type === 'text' && later.courses[0].tiles[0].steps[0].imageAfter, 2)
+    // Standard 1 wird nicht gespeichert
+    const first = parse({ imageAfter: 1 })
+    assert.ok(first.ok && first.courses[0].tiles[0].steps[0].type === 'text' && first.courses[0].tiles[0].steps[0].imageAfter === undefined)
+    for (const bad of [0, 1.5, '2']) {
+      const result = parse({ imageAfter: bad })
+      assert.ok(!result.ok && /„imageAfter“/.test(result.errors[0]), String(bad))
+    }
+  })
+
+  it('liest ein Lösungsbild an der Karteikarte', () => {
+    const recall = { type: 'recall', question: 'Skizziere den Aufbau.', answer: 'Siehe Bild.', answerImage: { src: 'https://example.org/l.png', alt: 'Lösung' } }
+    const result = parseCourses(json(course({ tiles: [tile({ steps: [{ type: 'text', text: 'T' }, recall] })] })))
+    assert.ok(result.ok)
+    const step = result.courses[0].tiles[0].steps[1]
+    assert.deepEqual(step.type === 'recall' && step.answerImage, { src: 'https://example.org/l.png', alt: 'Lösung' })
+    const bad = parseCourses(json(course({ tiles: [tile({ steps: [{ type: 'text', text: 'T' }, { ...recall, answerImage: { alt: 'x' } }] })] })))
+    assert.ok(!bad.ok && /„answerImage“ braucht eine Bildadresse/.test(bad.errors[0]))
+  })
+
   it('liest eine Liste von Kursen und { "courses": [...] }', () => {
     const list = parseCourses(json([course(), course({ id: 'zweiter' })]))
     assert.ok(list.ok)

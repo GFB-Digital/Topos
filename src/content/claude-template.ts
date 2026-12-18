@@ -37,7 +37,7 @@ Inhalt:
   - "binary": Entweder-oder mit genau 2 Antworten, gut für Fallbeispiele („Anna macht … Was passiert?“).
   - "truefalse": eine Aussage, die stimmt oder nicht stimmt.
   - "cloze": ein Satz mit genau einer Lücke ___ und 3 Antworten zum Einsetzen.
-  - "recall": Karteikarte. Eine offene Frage ("question") und die Musterantwort ("answer", 1 bis 2 Sätze). Man überlegt sich die Antwort selbst, deckt sie auf und bewertet sich. Gut für „Warum …?“, „Erkläre …“, Definitionen und Formeln. Etwa eine pro Kachel, am besten als letzte Frage.
+  - "recall": Karteikarte. Eine offene Frage ("question") und die Musterantwort ("answer", 1 bis 2 Sätze). Man überlegt sich die Antwort selbst, deckt sie auf und bewertet sich. Gut für „Warum …?“, „Erkläre …“, Definitionen und Formeln. Etwa eine pro Kachel, am besten als letzte Frage. Optional "answerImage" (wie "image"): ein Lösungsbild, das mit der Antwort erscheint, z. B. für „Skizziere …“.
   - "order": Reihenfolge. Eine Aufgabe ("question") und 3 bis 5 kurze Einträge ("items") in der RICHTIGEN Reihenfolge. Die App mischt sie. Gut für Abläufe, Prozessketten und zeitliche Abfolgen. Nur verwenden, wenn die Reihenfolge eindeutig ist. Ist es eine Rangfolge von unten nach oben (z. B. eine Bedürfnispyramide), setze "shape": "pyramid"; dann ist der erste Eintrag die unterste Stufe.
   - "sort": Zuordnen. Eine Aufgabe ("question"), 2 bis 6 Gruppen ("groups") und 3 bis 8 kurze Einträge ("items"), jeder mit der Nummer seiner Gruppe ("group", gezählt ab 0). Man sortiert die Einträge der Reihe nach in die Gruppen. Gut für Beispiele zu Begriffen, Vor- und Nachteile, Einteilungen und Klassen. Sind die Gruppen Stufen einer Pyramide, setze "shape": "pyramid"; dann ist die erste Gruppe die unterste Stufe.
   - "number": Zahl eintippen. Eine Rechenfrage ("question"), das Ergebnis als Zahl ("answer"), optional die erlaubte Abweichung ("tolerance", sonst 1 %) und die Einheit ("unit"). Raten ist unmöglich. Nur bei eindeutigem Ergebnis; nenne in der Frage alle nötigen Werte.
@@ -52,6 +52,7 @@ Inhalt:
 Bilder (freiwillig):
 - Nur wenn du dir sicher bist, dass es das Bild gibt: "image" mit einer direkten Adresse von upload.wikimedia.org und einer Quellenangabe in "credit" (Wer, Lizenz, „via Wikimedia Commons“).
 - Bist du nicht ganz sicher, lass "image" weg. Ein falscher Link wird als fehlendes Bild angezeigt.
+- Das Bild steht nach dem ersten Absatz der Seite. Nennt erst ein späterer Absatz das Bild („Das Bild zeigt …“), setze "imageAfter" auf dessen Nummer (z. B. 2), damit das Bild direkt darunter steht.
 
 Code (nur bei Kursen übers Programmieren, z. B. HTML, CSS, JavaScript):
 - Code im Satz steht in Backticks: \`display: flex\`. Das geht in allen Texten, auch in Antworten und in "items".

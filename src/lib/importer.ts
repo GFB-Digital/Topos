@@ -224,11 +224,11 @@ function fields(value: Obj, where: string, ctx: Context) {
   }
 }
 
-function validateImage(value: unknown, where: string, ctx: Context): ImageRef | undefined {
+function validateImage(value: unknown, where: string, ctx: Context, field = 'image'): ImageRef | undefined {
   if (isEmpty(value)) return undefined
   const image: Obj | null = typeof value === 'string' ? { src: value } : isObject(value) ? value : null
   if (!image || !isText(image.src)) {
-    ctx.errors.push(`${where}: „image“ braucht eine Bildadresse in „src“.`)
+    ctx.errors.push(`${where}: „${field}“ braucht eine Bildadresse in „src“.`)
     return undefined
   }
   const src = image.src.trim()
@@ -331,10 +331,19 @@ function validateStepFields(value: unknown, where: string, ctx: Context): Step |
     const text = f.required('text', 'Der Lesetext')
     const title = f.optional('title')
     const image = validateImage(value.image, where, ctx)
+    const after = value.imageAfter
+    if (!isEmpty(after) && !(Number.isInteger(after) && (after as number) >= 1)) {
+      ctx.errors.push(`${where}: „imageAfter“ muss eine ganze Zahl ab 1 sein (Bild nach diesem Absatz).`)
+      return null
+    }
     if (text === null) return null
     const step: TextStep = { type, text }
     if (title) step.title = title
-    if (image) step.image = image
+    if (image) {
+      step.image = image
+      // Standard 1 muss nicht gespeichert werden; zu große Zahlen zeigt die Seite nach dem letzten Absatz
+      if (typeof after === 'number' && after > 1) step.imageAfter = after
+    }
     return step
   }
 
@@ -403,8 +412,10 @@ function validateStepFields(value: unknown, where: string, ctx: Context): Step |
     const question = f.required('question', 'Die Frage')
     const answer = typeof value.answer === 'number' ? String(value.answer) : f.required('answer', 'Die Antwort')
     const explanation = f.optional('explanation')
+    const answerImage = validateImage(value.answerImage, where, ctx, 'answerImage')
     if (question === null || answer === null) return null
     const step: RecallStep = { type, question, answer }
+    if (answerImage) step.answerImage = answerImage
     if (explanation) step.explanation = explanation
     return step
   }

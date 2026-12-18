@@ -211,6 +211,31 @@ function pickNewAdvanced(
     .map(({ ref }) => ref)
 }
 
+/**
+ * „Wissen stärken“ für eine einzelne Kachel: alle ihre Fragen mit Lernstand
+ * (auch die schwereren der gewählten Stufe), gemischt, danach neue schwerere
+ * Fragen dieser Kachel (Stufe 2 vor 3). Ohne Seiten; Varianten wie sonst auch.
+ */
+export function pickForTile(course: Course, tile: Tile, learn: LearnState, random: () => number = Math.random): QuestionRef[] {
+  const shuffle = <T,>(list: T[]) => {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1))
+      ;[list[i], list[j]] = [list[j], list[i]]
+    }
+    return list
+  }
+  const known = shuffle(
+    learnedCards([course], learn, course.id)
+      .filter((ref) => ref.tileId === tile.id)
+      .map(({ courseId, tileId, step }) => ({ courseId, tileId, step })),
+  )
+  const fresh = newAdvanced(course, learn)
+    .filter((entry) => entry.tile.id === tile.id)
+    .sort((a, b) => (a.step.level ?? 2) - (b.step.level ?? 2))
+    .map(({ index }) => ({ courseId: course.id, tileId: tile.id, step: index }))
+  return [...known, ...fresh]
+}
+
 /** Wie viele schwerere Fragen der gewählten Stufen noch nie drankamen */
 export function newAdvancedCount(courses: Course[], learn: LearnState, courseId?: string): number {
   return courses.filter((course) => !courseId || course.id === courseId).reduce((sum, course) => sum + newAdvanced(course, learn).length, 0)

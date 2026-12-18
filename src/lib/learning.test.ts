@@ -40,6 +40,7 @@ import {
   newAdvancedCount,
   pickForExam,
   pickForReview,
+  pickForTile,
   planSmartSession,
 } from './smart.ts'
 import { DAY, newCard } from './srs.ts'
@@ -471,5 +472,21 @@ describe('Schwierigkeitsstufen', () => {
     assert.equal(pickForExam(course, 100, fixed).length, basic)
     assert.equal(pickForExam(course, 100, fixed, learned()).length, basic)
     assert.equal(pickForExam(course, 100, fixed, learned(course.tiles.length, 3)).length, basic + 2 * course.tiles.length)
+  })
+  it('stärkt eine einzelne Kachel: alle ihre Fragen, dazu neue schwere dieser Kachel', () => {
+    const tile = course.tiles[1]
+    const basic = tileQuestions(tile).length
+    const only = (refs: { tileId: string }[]) => refs.every((ref) => ref.tileId === tile.id)
+    // Grundlagen: genau die Grundfragen der Kachel
+    const plain = pickForTile(course, tile, learned(), fixed)
+    assert.equal(plain.length, basic)
+    assert.ok(only(plain) && !plain.some(isAdvanced))
+    // Experte: dazu die beiden neuen schweren Fragen, Stufe 2 zuerst
+    const expert = pickForTile(course, tile, learned(course.tiles.length, 3), fixed)
+    assert.equal(expert.length, basic + 2)
+    assert.ok(only(expert))
+    assert.deepEqual(expert.slice(basic).map((ref) => lookupQuestion(courses, ref)!.step.level), [2, 3])
+    // nicht gelernte Kachel: nichts
+    assert.equal(pickForTile(course, course.tiles[2], learned(2), fixed).length, 0)
   })
 })

@@ -46,8 +46,9 @@ export default function App() {
     case 'review':
       screen = (
         <ReviewSession
-          key={`${view.courseId ?? 'alle'}/${view.round}/${view.hard ? 'schwer' : ''}`}
+          key={`${view.courseId ?? 'alle'}/${view.tileId ?? ''}/${view.round}/${view.hard ? 'schwer' : ''}`}
           courseId={view.courseId}
+          tileId={view.tileId}
           round={view.round}
           hard={view.hard}
           nav={nav}
