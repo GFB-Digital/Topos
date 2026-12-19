@@ -1202,11 +1202,13 @@
 
 .q-options {
   display: grid;
+  /* minmax(0, …): lange Wörter wie „Minimalmengenschmierung“ dürfen die Spalte nicht über die Karte hinaus verbreitern */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.65rem;
 }
 
 .q-options--row {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .q-options--chips {

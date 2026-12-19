@@ -6,10 +6,10 @@ Aktueller Stand, Regeln für die Arbeit, nächste Schritte. Wird nach jeder Phas
 - Berichte aller erledigten Phasen: [FORTSCHRITT-ARCHIV.md](FORTSCHRITT-ARCHIV.md), nur bei Bedarf.
 - Ablauf und Werkzeuge der Studienkurse: `kurse/LIESMICH.md` (privat).
 
-## Stand (18.12.2026)
+## Stand (19.12.2026)
 - Erweiterung „Klausurreif ohne Probeklausur“ (PLAN.md). S1 bis S3 fertig: Bilder unter dem Absatz, der sie nennt (`imageAfter`), „Wissen stärken“ je Kachel (`pickForTile`), Karteikarte mit Lösungsbild (`answerImage`).
-- Läuft: S5 Fertigungstechnik, Fragen im Klausurstil in `kurse/klausur/ft-*.json`, Grundlage `kurse/klausur/fertigungstechnik.md`.
-- Studienkurse: Konstruktion 32 Kacheln, 168 Fragen und 110 schwere; Fertigungstechnik 60 Kacheln, 269 Fragen; ABWL 37 Kacheln, 118 Fragen. `public/studienkurse.bin` 9,4 MB. Tests: 249.
+- S4/S5 Fertigungstechnik fertig: 121 Fragen im Klausurstil (71 Karteikarten, davon 18 mit Lösungsbild; 22 Fallstudien, Rest Zahl, Zuordnen, Paare, mehrere richtig) in `kurse/klausur/ft-*.json`, Grundlage `kurse/klausur/fertigungstechnik.md`. Fertige Kacheln zeigen „Neu ergänzt“.
+- Studienkurse: Konstruktion 32 Kacheln, 168 Fragen und 110 schwere; Fertigungstechnik 60 Kacheln, 390 Fragen; ABWL 37 Kacheln, 118 Fragen. `public/studienkurse.bin` 9,6 MB. Tests: 249.
 
 ## Regeln für die Arbeit
 - **Lernstand** hängt am Text der Hauptfrage (`cardKey` in model.ts): Kurs-/Kachel-IDs und Fragetexte nie ändern; Antworten, Erklärungen, Seiten und Varianten dürfen sich ändern. Kachel-Umzüge in `MOVED_TILES` (moves.ts) eintragen.
@@ -23,7 +23,8 @@ Aktueller Stand, Regeln für die Arbeit, nächste Schritte. Wird nach jeder Phas
 - Nie `npm audit fix --force` (stuft vite-plugin-pwa zurück). `.gitattributes` erzwingt LF, `*.bin` ist binär.
 
 ## Als Nächstes
-- S5 Fertigungstechnik abschließen (gegenseitige Prüfung, Rechnungen, SVGs ansehen, alle Fragen im Browser, verschlüsseln). Dann ABWL (Unterlagen sucht der Nutzer heraus), dann R2 bis R5 wie R1.
+- S5 ABWL, sobald der Nutzer die Klausurunterlagen herausgesucht hat (Vorgehen wie Fertigungstechnik: Klausuranalyse, Auftrag im Scratchpad `auftrag-klausur.md`, zwei Agenten mit Gegenprüfung, `alle-klausur.mjs` im Browser). Dann R2 bis R5 wie R1.
+- Offen in Fertigungstechnik: Wälzprofilieren (Einordnung nach DIN 8580 nicht belegt), Gasdruckbehälter (Fehler in der Zeichnung finden), Labor 3 außer Turbinenscheibe (keine Musterlösungen). Handformen: Kachel und Fragen sagen „Dauermodell“, die Beispielzeile der Probeklausur „verlorene Modelle“.
 - Unbearbeitet: Webdesign 09 bis 11 und Labor 9 (ausgelesen in `kurse/extrakt/`), Hausarbeit Webdesign, Ordner Projektmanagement, Phase J für die 27 alten ABWL-Kacheln und die eingebauten Kurse.
 - Auf dem iPhone testen (nie geprüft): neue Fragetypen (Zahlentastatur mit ±, Regler, Paare, Fallstudie), Leiste Schwierigkeit, Bild-Großansicht, Zwei-Finger-Gesten und Tempo der Karte, Wischen, Teilen-Menü der Sicherung, Datumsfeld, Dauer beim Freischalten.
 - Beobachten: passen die Varianten fachlich; Größe der `.bin` (nächster Hebel: 900 px Bildbreite).
