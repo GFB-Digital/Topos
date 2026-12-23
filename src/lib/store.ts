@@ -337,6 +337,14 @@ export function setCourseLevel(courseId: string, level: Level) {
   })
 }
 
+/** Kurs pausieren oder fortsetzen. Der Lernstand bleibt; auch „Fortschritt zurücksetzen“ hebt die Pause nicht auf. */
+export function setCoursePaused(courseId: string, paused: boolean) {
+  return updateLearn((learn) => {
+    const rest = (learn.paused ?? []).filter((id) => id !== courseId)
+    return { ...learn, paused: paused ? [...rest, courseId] : rest }
+  })
+}
+
 /** Kurse hinzufügen; ein Kurs mit gleicher ID ersetzt den vorhandenen an seiner Stelle */
 export async function importCourses(courses: Course[]) {
   const imported = [...state.importedCourses]
@@ -365,7 +373,8 @@ export async function deleteCourse(courseId: string) {
     delete exams[courseId]
     const levels = { ...learn.levels }
     delete levels[courseId]
-    return { ...learn, tiles, courseMs, examDates, exams, levels, cards: withoutCards(learn.cards, `${courseId}::`) }
+    const paused = (learn.paused ?? []).filter((id) => id !== courseId)
+    return { ...learn, tiles, courseMs, examDates, exams, levels, paused, cards: withoutCards(learn.cards, `${courseId}::`) }
   })
 }
 

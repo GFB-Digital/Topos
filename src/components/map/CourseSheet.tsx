@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { courseColor } from '../../lib/colors.ts'
+import { courseColor, PAUSED_COLOR } from '../../lib/colors.ts'
 import { LEVEL_LABEL, masteryLevel, tileMastery } from '../../lib/mastery.ts'
 import {
   addedQuestions,
@@ -8,6 +8,7 @@ import {
   courseStats,
   formatStudyTime,
   hasAdvanced,
+  isPaused,
   levelChoosable,
   nextTile,
   plural,
@@ -18,7 +19,7 @@ import {
 import type { Navigation } from '../../lib/navigation.ts'
 import { dueCards, examPlan, examPlanText, newAdvancedCount } from '../../lib/smart.ts'
 import { formatDue } from '../../lib/srs.ts'
-import { resetTile, setExamDate, useAppState } from '../../lib/store.ts'
+import { resetTile, setCoursePaused, setExamDate, useAppState } from '../../lib/store.ts'
 import { dayKey } from '../../lib/streak.ts'
 import type { Course, Tile } from '../../lib/types.ts'
 import { useKeydown } from '../../lib/useKeydown.ts'
@@ -67,7 +68,6 @@ export function CourseSheet({
   const next = nextTile(course, learn)
   const now = Date.now()
   const atRisk = dueCards(courses, learn, now, course.id).length
-  const color = courseColor(course)
   const examDate = learn.examDates?.[course.id] ?? ''
   const plan = examPlan(course, learn, now)
   const lastExam = learn.exams?.[course.id]
@@ -75,6 +75,8 @@ export function CourseSheet({
   const level = chosenLevel(learn, course.id)
   const choosable = levelChoosable(course, learn)
   const fresh = newAdvancedCount(courses, learn, course.id)
+  const paused = isPaused(learn, course.id)
+  const color = paused ? PAUSED_COLOR : courseColor(course)
 
   useEffect(() => setOpenTile(focusTileId), [focusTileId])
 
@@ -125,6 +127,11 @@ export function CourseSheet({
         </div>
         <h2 className="sheet-title">{course.title}</h2>
         {course.description && <p className="sheet-desc">{course.description}</p>}
+        {paused && (
+          <p className="sheet-paused">
+            <Icon name="pause" size={16} /> Pausiert: kommt bei „Schlau lernen“ und „Wissen stärken“ nicht dran.
+          </p>
+        )}
 
         <div className="sheet-stats">
           <div>
@@ -281,6 +288,19 @@ export function CourseSheet({
             {lastExam
               ? `Letzte Prüfung: ${lastExam.correct} von ${lastExam.total} richtig (${new Date(lastExam.at).toLocaleDateString('de-DE')})`
               : 'Gemischte Fragen aus allen Kacheln, Auswertung erst am Ende.'}
+          </p>
+        </div>
+
+        <h3 className="section-label">Pause</h3>
+        <div className="sheet-pause">
+          <button type="button" className="btn btn-secondary btn-course" onClick={() => void setCoursePaused(course.id, !paused)}>
+            <Icon name={paused ? 'play' : 'pause'} size={20} />
+            {paused ? 'Kurs fortsetzen' : 'Kurs pausieren'}
+          </button>
+          <p className="sheet-exam-note">
+            {paused
+              ? 'Danach kommt der Kurs wieder bei „Schlau lernen“ und „Wissen stärken“ dran. Was inzwischen fällig wurde, steht dann an.'
+              : 'Zum Beispiel nach der Prüfung: Der Kurs wird auf der Karte grau und kommt bei „Schlau lernen“ und „Wissen stärken“ nicht mehr dran. Dein Lernstand bleibt, hier im Kursblatt kannst du weiter lernen.'}
           </p>
         </div>
       </section>

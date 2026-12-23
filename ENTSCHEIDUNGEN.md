@@ -12,6 +12,7 @@ Wird nicht automatisch geladen. Vor Änderungen an Lernlogik, Wiederholung, Impo
 
 ## Entscheidungen und Abweichungen vom Plan
 - **Säulenhöhe:** zeigt, wie fest das Wissen sitzt, sinkt nur nach Fehlern. Ohne Lernstand ist die Welt flach. Höhe `12 + 108 × m^0,7`.
+- **Kurs pausieren** (Wunsch des Nutzers, 23.12.2026, z. B. Konstruktion nach der Klausur): `learn.paused` (Kurs-IDs, mit Sicherung). Pausierte Kurse sind auf der Karte und im Kursblatt grau (`PAUSED_COLOR`) und fehlen in „Schlau lernen“, im allgemeinen „Wissen stärken“ und in allen Fällig-Zählern (`activeCourses` in model.ts, wirkt über `learnedCards` ohne `courseId`). Im eigenen Kursblatt bleibt alles möglich, weil man den Kurs dann bewusst wählt. Der Lernstand läuft weiter; nach dem Fortsetzen steht an, was inzwischen fällig wurde. „Fortschritt zurücksetzen“ hebt die Pause nicht auf.
 - **Sicherung ersetzt, sie mischt nicht:** Einspielen überschreibt Kurse, Lernstand und Einstellungen des Geräts. Zusammenführen zweier Geräte wäre Synchronisierung und ist nicht gewollt. Studienkurse und Passwort sind nicht in der Sicherung. Automatische Sicherung (Erinnerung oder GitHub) besprochen, vom Nutzer am 29.11.2026 vorerst abgelehnt.
 - **Studienkurse verschlüsselt in der öffentlichen App** (Lösung A, 27.11.2026): Freischalten per Passwort unter Inhalte; dabei werden importierte Fassungen entfernt, der Lernstand bleibt. Groß/Klein, Leerzeichen und Bindestriche im Passwort zählen nicht.
 - **Nachlesen erst nach dem Antworten**, sonst wäre es kein Abrufen aus dem Gedächtnis. Nie in Prüfungen.

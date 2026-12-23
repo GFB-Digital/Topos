@@ -9,7 +9,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import { courseColor } from '../../lib/colors.ts'
+import { courseColor, PAUSED_COLOR } from '../../lib/colors.ts'
 import { CELL, MARK, cellCenter, layoutCourses, markRows, hexagonPoints, type CourseLayout } from '../../lib/maplayout.ts'
 import {
   columnHeight,
@@ -25,7 +25,7 @@ import {
   type View3,
 } from '../../lib/map3d.ts'
 import { tileMastery, type TileMastery } from '../../lib/mastery.ts'
-import { nextTile } from '../../lib/model.ts'
+import { isPaused, nextTile } from '../../lib/model.ts'
 import { isQuestion, type Course, type LearnState, type Tile } from '../../lib/types.ts'
 import { useKeydown } from '../../lib/useKeydown.ts'
 
@@ -226,7 +226,7 @@ const MapLayer = memo(function MapLayer({
             key={`${course.id}/${tile.id}`}
             data-course={course.id}
             className={courseClass(course.id)}
-            style={{ '--course': courseColor(course) } as CSSProperties}
+            style={{ '--course': isPaused(learn, course.id) ? PAUSED_COLOR : courseColor(course) } as CSSProperties}
           >
             <g data-tile={tile.id} className={`map-tile map-tile--${state.status}${state.due ? ' map-tile--due' : ''}`}>
               {sideFaces(x, y, CELL, h, rot).map((face, i) => (
@@ -699,7 +699,7 @@ export function WorldMap({
             key={course.id}
             type="button"
             className={classes.join(' ')}
-            style={{ left: box.x, top: box.top, '--course': courseColor(data) } as CSSProperties}
+            style={{ left: box.x, top: box.top, '--course': isPaused(learn, data.id) ? PAUSED_COLOR : courseColor(data) } as CSSProperties}
             tabIndex={place < 0 ? -1 : 0}
             onClick={() => onSelectCourse(data.id)}
           >

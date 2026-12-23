@@ -23,6 +23,9 @@ export function isCourseColor(name: string): name is CourseColorName {
   return name in COURSE_COLORS
 }
 
+/** Grau für pausierte Kurse auf der Karte (hell und dunkel gut sichtbar, aber zurückhaltend) */
+export const PAUSED_COLOR = '#8b9096'
+
 /** Farbe eines Kurses: angegeben oder stabil aus der ID abgeleitet */
 export function courseColor(course: { id: string; color?: string }): string {
   if (course.color && isCourseColor(course.color)) return COURSE_COLORS[course.color]

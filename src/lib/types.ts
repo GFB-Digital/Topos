@@ -302,6 +302,8 @@ export interface LearnState {
   exams?: Record<string, ExamResult>
   /** gewählte Schwierigkeit je Kurs (ohne Angabe: 1 = Grundlagen) */
   levels?: Record<string, Level>
+  /** pausierte Kurse: auf der Karte grau, nicht in „Schlau lernen“ und im allgemeinen „Wissen stärken“ */
+  paused?: string[]
 }
 
 export const EMPTY_LEARN: LearnState = {

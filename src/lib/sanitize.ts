@@ -45,6 +45,10 @@ export function sanitizeLearn(stored: unknown): LearnState | null {
     if (level === 2 || level === 3) levels[courseId] = level
   }
 
+  const paused = Array.isArray(stored.paused)
+    ? [...new Set(stored.paused.filter((id): id is string => typeof id === 'string' && id !== ''))]
+    : []
+
   return {
     tiles: record(stored.tiles),
     cards: record(stored.cards),
@@ -58,5 +62,6 @@ export function sanitizeLearn(stored: unknown): LearnState | null {
     examDates,
     exams,
     levels,
+    paused,
   }
 }

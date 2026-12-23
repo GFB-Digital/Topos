@@ -1,6 +1,6 @@
 // Auswahl für Wiederholungen, Prüfungen und „Schlau lernen“. Reine Funktionen → learning.test.ts.
 
-import { addedQuestions, cardKey, levelQuestions, newAdvanced, nextTile, tileQuestions, tileStatus } from './model.ts'
+import { activeCourses, addedQuestions, cardKey, levelQuestions, newAdvanced, nextTile, tileQuestions, tileStatus } from './model.ts'
 import type { QuestionRef } from './session.ts'
 import { DAY, isAtRisk, retrievability } from './srs.ts'
 import type { CardState, Course, LearnState, Tile } from './types.ts'
@@ -16,10 +16,12 @@ export interface CardRef extends QuestionRef {
  * hier bewusst: Die Kachel zeigt „Neu ergänzt“, und erst beim erneuten Lernen
  * bekommen sie einen Stand (siehe addedQuestions in model.ts). Schwerere Fragen
  * zählen mit, sobald sie beantwortet sind und zur gewählten Stufe gehören.
+ * Ohne `courseId` fehlen pausierte Kurse; wer einen Kurs ausdrücklich wählt,
+ * bekommt ihn auch pausiert.
  */
 export function learnedCards(courses: Course[], learn: LearnState, courseId?: string): CardRef[] {
   const refs: CardRef[] = []
-  for (const course of courses) {
+  for (const course of courseId ? courses : activeCourses(courses, learn)) {
     if (courseId && course.id !== courseId) continue
     for (const tile of course.tiles) {
       if (tileStatus(learn, course.id, tile.id) !== 'done') continue
@@ -197,8 +199,7 @@ function pickNewAdvanced(
   courseId: string | undefined,
   shuffle: <T>(list: T[]) => T[],
 ): QuestionRef[] {
-  const candidates = courses
-    .filter((course) => !courseId || course.id === courseId)
+  const candidates = (courseId ? courses.filter((course) => course.id === courseId) : activeCourses(courses, learn))
     .flatMap((course) =>
       newAdvanced(course, learn).map(({ tile, step, index }) => ({
         ref: { courseId: course.id, tileId: tile.id, step: index },
@@ -238,7 +239,10 @@ export function pickForTile(course: Course, tile: Tile, learn: LearnState, rando
 
 /** Wie viele schwerere Fragen der gewählten Stufen noch nie drankamen */
 export function newAdvancedCount(courses: Course[], learn: LearnState, courseId?: string): number {
-  return courses.filter((course) => !courseId || course.id === courseId).reduce((sum, course) => sum + newAdvanced(course, learn).length, 0)
+  return (courseId ? courses.filter((course) => course.id === courseId) : activeCourses(courses, learn)).reduce(
+    (sum, course) => sum + newAdvanced(course, learn).length,
+    0,
+  )
 }
 
 /**
@@ -287,14 +291,16 @@ export type SmartPlan =
  * 3. eine ergänzte Kachel erneut lernen (neue Seiten und Fragen)
  * 4. die nächste neue Kachel – zuerst im Kurs mit der nächsten Prüfung, sonst im zuletzt gelernten
  * 5. sonst die schwächsten Fragen stärken
+ * Pausierte Kurse kommen bei keinem der Schritte dran.
  */
 export function planSmartSession(
-  courses: Course[],
+  allCourses: Course[],
   learn: LearnState,
   now: number,
   limit: number,
   random: () => number = Math.random,
 ): SmartPlan {
+  const courses = activeCourses(allCourses, learn)
   const due = dueCards(courses, learn, now)
   if (due.length > 0) {
     const refs = pickForReview(courses, learn, now, limit, undefined, random)

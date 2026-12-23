@@ -343,6 +343,16 @@ export function addedQuestions(learn: LearnState, courseId: string, tile: Tile):
   return tileQuestions(tile).filter(({ step }) => !learn.cards[cardKey(courseId, tile.id, step)]).length
 }
 
+/** Kurs pausiert? Dann ist er auf der Karte grau und fehlt in „Schlau lernen“ und im allgemeinen „Wissen stärken“. */
+export function isPaused(learn: LearnState, courseId: string): boolean {
+  return learn.paused?.includes(courseId) ?? false
+}
+
+/** Die Kurse, die „Schlau lernen“ und das allgemeine „Wissen stärken“ berücksichtigen */
+export function activeCourses(courses: Course[], learn: LearnState): Course[] {
+  return learn.paused?.length ? courses.filter((course) => !isPaused(learn, course.id)) : courses
+}
+
 export function courseStats(course: Course, learn: LearnState) {
   const done = course.tiles.filter((tile) => tileStatus(learn, course.id, tile.id) === 'done').length
   const total = course.tiles.length

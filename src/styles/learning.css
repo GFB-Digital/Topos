@@ -528,7 +528,25 @@
 }
 
 /* Prüfung im Kursblatt: Termin, Tagespensum, Probe-Prüfung */
-.sheet-exam {
+/* Pausierter Kurs: Hinweis unter dem Titel */
+.sheet-paused {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.6rem auto 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.18);
+  color: #fff;
+  font-size: 0.85rem;
+  text-align: center;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.sheet-exam,
+.sheet-pause {
   display: grid;
   gap: 0.5rem;
   margin-top: 0.5rem;

@@ -8,6 +8,7 @@ import {
   advancedQuestions,
   cardKey,
   hasAdvanced,
+  isPaused,
   levelChoosable,
   newAdvanced,
   tileQuestions,
@@ -488,5 +489,50 @@ describe('Schwierigkeitsstufen', () => {
     assert.deepEqual(expert.slice(basic).map((ref) => lookupQuestion(courses, ref)!.step.level), [2, 3])
     // nicht gelernte Kachel: nichts
     assert.equal(pickForTile(course, course.tiles[2], learned(2), fixed).length, 0)
+  })
+})
+
+describe('Kurs pausieren', () => {
+  // Kurs A ganz gelernt, Kurs B zur Hälfte gelernt; beide mit Gedächtnis-Stand von T0
+  const a: Course = { ...SAMPLE_COURSE, id: 'kurs-a' }
+  const b: Course = { ...SAMPLE_COURSE, id: 'kurs-b' }
+  const courses = [a, b]
+  function learned(paused: string[] = []): LearnState {
+    const cards: LearnState['cards'] = {}
+    const tiles: LearnState['tiles'] = { [a.id]: {}, [b.id]: {} }
+    for (const [course, count] of [[a, a.tiles.length], [b, 1]] as const) {
+      for (const tile of course.tiles.slice(0, count)) {
+        tiles[course.id][tile.id] = { status: 'done', startedAt: T0, completedAt: T0 }
+        for (const { step } of tileQuestions(tile)) cards[cardKey(course.id, tile.id, step)] = newCard(true, T0)
+      }
+    }
+    return { ...EMPTY_LEARN, cards, tiles, paused }
+  }
+  const later = T0 + 30 * DAY
+  const onlyA = (refs: { courseId: string }[]) => refs.length > 0 && refs.every((ref) => ref.courseId === a.id)
+
+  it('nimmt einen pausierten Kurs aus „Wissen stärken“, aber nicht aus seinem eigenen Kursblatt', () => {
+    const learn = learned([b.id])
+    assert.ok(isPaused(learn, b.id) && !isPaused(learn, a.id))
+    assert.ok(dueCards(courses, learned(), later).some((ref) => ref.courseId === b.id))
+    assert.ok(onlyA(dueCards(courses, learn, later)))
+    assert.ok(onlyA(pickForReview(courses, learn, later, 50)))
+    assert.ok(onlyA(pickForReview(courses, learn, T0 + 60_000, 50)))
+    // ausdrücklich gewählt: der pausierte Kurs ist da
+    assert.ok(dueCards(courses, learn, later, b.id).length > 0)
+    assert.ok(pickForReview(courses, learn, later, 50, b.id).every((ref) => ref.courseId === b.id))
+  })
+
+  it('schlägt in „Schlau lernen“ keine Kachel und keine Wiederholung aus einem pausierten Kurs vor', () => {
+    // Nichts fällig, A fertig, B hat neue Kacheln: ohne Pause kommt B dran, mit Pause nur A zum Stärken
+    const free = planSmartSession(courses, learned(), T0 + 60_000, 10, fixed)
+    assert.ok(free.kind === 'tile' && free.course.id === b.id)
+    const plan = planSmartSession(courses, learned([b.id]), T0 + 60_000, 10, fixed)
+    assert.ok(plan.kind === 'review' && onlyA(plan.refs))
+    // fällig: nur A
+    const due = planSmartSession(courses, learned([b.id]), later, 50, fixed)
+    assert.ok(due.kind === 'review' && due.reason === 'due' && onlyA(due.refs))
+    // alles pausiert: nichts zu tun
+    assert.equal(planSmartSession(courses, learned([a.id, b.id]), later, 10, fixed).kind, 'empty')
   })
 })
