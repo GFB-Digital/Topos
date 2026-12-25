@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { courseColor, PAUSED_COLOR } from '../../lib/colors.ts'
-import { LEVEL_LABEL, masteryLevel, tileMastery } from '../../lib/mastery.ts'
+import { LEVEL_LABEL, masteryLevel, tileMastery, unlockedLevel } from '../../lib/mastery.ts'
 import {
   addedQuestions,
   cardKey,
-  chosenLevel,
   courseStats,
   formatStudyTime,
   hasAdvanced,
   isPaused,
-  levelChoosable,
+  LEVEL_NAMES,
   nextTile,
   plural,
   tileQuestions,
@@ -25,7 +24,6 @@ import type { Course, Tile } from '../../lib/types.ts'
 import { useKeydown } from '../../lib/useKeydown.ts'
 import { ConfirmDialog } from '../ConfirmDialog.tsx'
 import { Icon } from '../Icon.tsx'
-import { LevelControl } from '../LevelControl.tsx'
 
 function ProgressRing({ percent }: { percent: number }) {
   const r = 22
@@ -72,8 +70,6 @@ export function CourseSheet({
   const plan = examPlan(course, learn, now)
   const lastExam = learn.exams?.[course.id]
   const hasQuestions = course.tiles.some((tile) => tileQuestions(tile).length > 0)
-  const level = chosenLevel(learn, course.id)
-  const choosable = levelChoosable(course, learn)
   const fresh = newAdvancedCount(courses, learn, course.id)
   const paused = isPaused(learn, course.id)
   const color = paused ? PAUSED_COLOR : courseColor(course)
@@ -148,22 +144,12 @@ export function CourseSheet({
           </div>
         </div>
 
-        {choosable ? (
-          <div className="sheet-level">
-            <span className="sheet-level-label">Schwierigkeit</span>
-            <LevelControl courseId={course.id} courseTitle={course.title} level={level} />
-            <p className="sheet-level-note">
-              {level === 1
-                ? 'Schwerere Fragen freigeschaltet: Wähle „Anwenden“ oder „Experte“, dann mischt „Wissen stärken“ sie ein.'
-                : fresh > 0
-                  ? `Noch ${plural(fresh, 'neue Frage', 'neue Fragen')} bis zu dieser Stufe. Sie kommen bei „Wissen stärken“ dazu.`
-                  : 'Alle Fragen bis zu dieser Stufe sind schon in deiner Wiederholung.'}
-            </p>
-          </div>
-        ) : (
-          hasAdvanced(course) && (
-            <p className="sheet-level-note">Sind alle Kacheln fertig, kannst du schwerere Fragen freischalten.</p>
-          )
+        {hasAdvanced(course) && (
+          <p className="sheet-level-note">
+            {fresh > 0
+              ? `${plural(fresh, 'schwerere Frage ist', 'schwerere Fragen sind')} freigeschaltet. „Wissen stärken“ mischt sie ein.`
+              : 'Sitzt eine Kachel gut, kommen schwerere Fragen von selbst dazu: ab „Gefestigt“ zum Anwenden, später für Experten.'}
+          </p>
         )}
 
         <button type="button" className="btn btn-primary btn-course" onClick={primary.onClick}>
@@ -190,7 +176,9 @@ export function CourseSheet({
             const dues = tileQuestions(tile)
               .map(({ step }) => learn.cards[cardKey(course.id, tile.id, step)]?.due)
               .filter((due): due is number => due !== undefined)
-            const level = LEVEL_LABEL[masteryLevel(tileMastery(course, tile, learn, now))]
+            // Schwerere Fragen dieser Kachel freigeschaltet? Dann steht die Stufe dabei
+            const unlocked = tile.advanced?.length ? unlockedLevel(course, tile, learn) : 1
+            const level = LEVEL_LABEL[masteryLevel(tileMastery(course, tile, learn, now))] + (unlocked > 1 ? ` · ${LEVEL_NAMES[unlocked]}` : '')
             const meta =
               status === 'done'
                 ? added > 0

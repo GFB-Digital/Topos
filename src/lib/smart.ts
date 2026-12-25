@@ -1,6 +1,7 @@
 // Auswahl für Wiederholungen, Prüfungen und „Schlau lernen“. Reine Funktionen → learning.test.ts.
 
-import { activeCourses, addedQuestions, cardKey, levelQuestions, newAdvanced, nextTile, tileQuestions, tileStatus } from './model.ts'
+import { examQuestions, newAdvanced } from './mastery.ts'
+import { activeCourses, addedQuestions, cardKey, learnableQuestions, nextTile, tileQuestions, tileStatus } from './model.ts'
 import type { QuestionRef } from './session.ts'
 import { DAY, isAtRisk, retrievability } from './srs.ts'
 import type { CardState, Course, LearnState, Tile } from './types.ts'
@@ -15,7 +16,7 @@ export interface CardRef extends QuestionRef {
  * (die Kachel wurde nach dem Lernen ergänzt oder ein Fragetext geändert) fehlen
  * hier bewusst: Die Kachel zeigt „Neu ergänzt“, und erst beim erneuten Lernen
  * bekommen sie einen Stand (siehe addedQuestions in model.ts). Schwerere Fragen
- * zählen mit, sobald sie beantwortet sind und zur gewählten Stufe gehören.
+ * zählen mit, sobald sie einmal beantwortet sind.
  * Ohne `courseId` fehlen pausierte Kurse; wer einen Kurs ausdrücklich wählt,
  * bekommt ihn auch pausiert.
  */
@@ -25,7 +26,7 @@ export function learnedCards(courses: Course[], learn: LearnState, courseId?: st
     if (courseId && course.id !== courseId) continue
     for (const tile of course.tiles) {
       if (tileStatus(learn, course.id, tile.id) !== 'done') continue
-      for (const { step, index } of levelQuestions(course.id, tile, learn)) {
+      for (const { step, index } of learnableQuestions(course.id, tile, learn)) {
         const key = cardKey(course.id, tile.id, step)
         const card = learn.cards[key]
         if (card) refs.push({ courseId: course.id, tileId: tile.id, step: index, key, card })
@@ -112,7 +113,7 @@ export function examPlanText(plan: ExamPlan): string {
 /**
  * Fragen für eine Prüfung: reihum aus allen Kacheln des Kurses (jede Kachel
  * kommt dran, bevor eine zweimal drankommt), danach gemischt. Mit Lernstand
- * gehören auch die schwereren Fragen der gewählten Stufe dazu.
+ * gehören auch die schwereren Fragen dazu, die für die Kachel freigeschaltet sind.
  */
 export function pickForExam(
   course: Course,
@@ -130,7 +131,7 @@ export function pickForExam(
   const perTile = shuffle(
     course.tiles.map((tile) =>
       shuffle(
-        (learn ? levelQuestions(course.id, tile, learn) : tileQuestions(tile)).map(({ index }) => ({
+        (learn ? examQuestions(course, tile, learn) : tileQuestions(tile)).map(({ index }) => ({
           courseId: course.id,
           tileId: tile.id,
           step: index,
@@ -154,9 +155,9 @@ export function pickForExam(
  * Fragen für eine Runde „Wissen stärken“. Ist etwas fällig, kommen nur die
  * fälligen Fragen dran (wie es der Knopf „… fällig“ verspricht): zuerst, was vor
  * einer Prüfung noch offen ist, dann die am stärksten gefährdeten. Gibt es nichts
- * Fälliges, kommen die schwächsten dran – man darf beliebig oft stärken. Hat ein
- * fertiger Kurs eine höhere Stufe gewählt, kommen dazu neue schwerere Fragen
- * (etwa ein Drittel der Runde, mehr nur, wenn sonst zu wenig da ist).
+ * Fälliges, kommen die schwächsten dran – man darf beliebig oft stärken. Dazu
+ * kommen neue schwerere Fragen aus Kacheln, die schon gut sitzen (unlockedLevel
+ * in mastery.ts; etwa ein Drittel der Runde, mehr nur, wenn sonst zu wenig da ist).
  */
 export function pickForReview(
   courses: Course[],
@@ -214,7 +215,7 @@ function pickNewAdvanced(
 
 /**
  * „Wissen stärken“ für eine einzelne Kachel: alle ihre Fragen mit Lernstand
- * (auch die schwereren der gewählten Stufe), gemischt, danach neue schwerere
+ * (auch schon beantwortete schwerere), gemischt, danach neue freigeschaltete schwerere
  * Fragen dieser Kachel (Stufe 2 vor 3). Ohne Seiten; Varianten wie sonst auch.
  */
 export function pickForTile(course: Course, tile: Tile, learn: LearnState, random: () => number = Math.random): QuestionRef[] {
@@ -237,7 +238,7 @@ export function pickForTile(course: Course, tile: Tile, learn: LearnState, rando
   return [...known, ...fresh]
 }
 
-/** Wie viele schwerere Fragen der gewählten Stufen noch nie drankamen */
+/** Wie viele freigeschaltete schwerere Fragen noch nie drankamen */
 export function newAdvancedCount(courses: Course[], learn: LearnState, courseId?: string): number {
   return (courseId ? courses.filter((course) => course.id === courseId) : activeCourses(courses, learn)).reduce(
     (sum, course) => sum + newAdvanced(course, learn).length,

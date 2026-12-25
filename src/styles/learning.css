@@ -588,32 +588,7 @@
   font-size: 0.85rem;
 }
 
-/* Schwierigkeit: erscheint, wenn alle Kacheln des Kurses fertig sind */
-.sheet-level {
-  display: grid;
-  gap: 0.45rem;
-  margin-top: 0.6rem;
-}
-
-.sheet-level-label {
-  font-weight: 700;
-}
-
-.sheet-level .segmented {
-  border-color: transparent;
-  background: rgb(0 0 0 / 0.16);
-}
-
-.sheet-level .segmented-option {
-  min-height: 44px;
-  color: rgb(255 255 255 / 0.85);
-}
-
-.sheet-level .segmented-option[aria-checked='true'] {
-  background: #fff;
-  color: color-mix(in srgb, var(--course) 85%, #000);
-}
-
+/* Hinweis auf schwerere Fragen (sie kommen je Kachel von selbst dazu) */
 .sheet-level-note {
   margin-top: 0.35rem;
   color: rgb(255 255 255 / 0.8);
@@ -2218,31 +2193,6 @@
 }
 
 /* ---------- Wissensbank: Vorschau und schwierige Fragen ---------- */
-
-.kb-levels {
-  display: grid;
-  gap: 0.7rem;
-  margin-bottom: 0.4rem;
-}
-
-.kb-level {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.kb-level-title {
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-
-.kb-level .segmented-option {
-  min-height: 44px;
-}
-
-.kb-level .segmented-option[aria-checked='true'] {
-  background: var(--course);
-  color: #fff;
-}
 
 .kb-forecast {
   display: grid;

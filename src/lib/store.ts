@@ -20,7 +20,6 @@ import {
   type Course,
   type DayActivity,
   type LearnState,
-  type Level,
   type Settings,
 } from './types.ts'
 
@@ -324,17 +323,7 @@ export function resetTile(courseId: string, tileId: string) {
 
 /** Gesamten Lernfortschritt zurücksetzen – Lerntage, Lernzeit und Prüfungstermine bleiben */
 export function resetProgress() {
-  return updateLearn((learn) => ({ ...learn, tiles: {}, cards: {}, exams: {}, levels: {} }))
-}
-
-/** Schwierigkeit eines Kurses wählen (1 = Grundlagen, 2 = Anwenden, 3 = Experte) */
-export function setCourseLevel(courseId: string, level: Level) {
-  return updateLearn((learn) => {
-    const levels = { ...learn.levels }
-    if (level > 1) levels[courseId] = level
-    else delete levels[courseId]
-    return { ...learn, levels }
-  })
+  return updateLearn((learn) => ({ ...learn, tiles: {}, cards: {}, exams: {} }))
 }
 
 /** Kurs pausieren oder fortsetzen. Der Lernstand bleibt; auch „Fortschritt zurücksetzen“ hebt die Pause nicht auf. */
@@ -371,10 +360,8 @@ export async function deleteCourse(courseId: string) {
     delete examDates[courseId]
     const exams = { ...learn.exams }
     delete exams[courseId]
-    const levels = { ...learn.levels }
-    delete levels[courseId]
     const paused = (learn.paused ?? []).filter((id) => id !== courseId)
-    return { ...learn, tiles, courseMs, examDates, exams, levels, paused, cards: withoutCards(learn.cards, `${courseId}::`) }
+    return { ...learn, tiles, courseMs, examDates, exams, paused, cards: withoutCards(learn.cards, `${courseId}::`) }
   })
 }
 

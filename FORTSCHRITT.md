@@ -6,8 +6,9 @@ Aktueller Stand, Regeln für die Arbeit, nächste Schritte. Wird nach jeder Phas
 - Berichte aller erledigten Phasen: [FORTSCHRITT-ARCHIV.md](FORTSCHRITT-ARCHIV.md), nur bei Bedarf.
 - Ablauf und Werkzeuge der Studienkurse: `kurse/LIESMICH.md` (privat).
 
-## Stand (23.12.2026)
-- **Kurs pausieren** fertig (Kursblatt, unten „Pause“): grau auf der Karte, nicht in „Schlau lernen“ und im allgemeinen „Wissen stärken“ (ENTSCHEIDUNGEN.md). Tests: 251.
+## Stand (25.12.2026)
+- **Schwierigkeit wächst mit dem Können** (statt Leiste): je Kachel Anwenden ab „Gefestigt“, Experte ab Beherrschung 0,5; im Kursblatt steht die Stufe an der Kachel (ENTSCHEIDUNGEN.md). Tests: 252.
+- **Kurs pausieren** fertig (Kursblatt, unten „Pause“): grau auf der Karte, nicht in „Schlau lernen“ und im allgemeinen „Wissen stärken“ (ENTSCHEIDUNGEN.md).
 - Erweiterung „Klausurreif ohne Probeklausur“ (PLAN.md). S1 bis S3 fertig: Bilder unter dem Absatz, der sie nennt (`imageAfter`), „Wissen stärken“ je Kachel (`pickForTile`), Karteikarte mit Lösungsbild (`answerImage`).
 - S4/S5 Fertigungstechnik fertig: 121 Fragen im Klausurstil (71 Karteikarten, davon 18 mit Lösungsbild; 22 Fallstudien, Rest Zahl, Zuordnen, Paare, mehrere richtig) in `kurse/klausur/ft-*.json`, Grundlage `kurse/klausur/fertigungstechnik.md`. Fertige Kacheln zeigen „Neu ergänzt“.
 - Studienkurse: Konstruktion 32 Kacheln, 168 Fragen und 110 schwere; Fertigungstechnik 60 Kacheln, 390 Fragen; ABWL 37 Kacheln, 118 Fragen. `public/studienkurse.bin` 9,6 MB.

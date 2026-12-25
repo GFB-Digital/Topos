@@ -8,9 +8,9 @@
 // Wiederholung ansteht, ist eine eigene Angabe (`due`).
 // Reine Funktionen → mastery.test.ts.
 
-import { cardKey, levelQuestions, tileStatus } from './model.ts'
+import { advancedQuestions, cardKey, learnableQuestions, tileStatus } from './model.ts'
 import { SRS, daysUntilForgetting, isAtRisk, prognosisPosition } from './srs.ts'
-import type { CardState, Course, LearnState, Tile } from './types.ts'
+import type { CardState, Course, LearnState, Level, QuestionStep, Tile } from './types.ts'
 
 /** Wie fest eine Frage sitzt (0–1) */
 export function cardStrength(card: Pick<CardState, 's' | 'last'>): number {
@@ -31,8 +31,8 @@ export interface TileMastery {
 export function tileMastery(course: Pick<Course, 'id'>, tile: Tile, learn: LearnState, now: number): TileMastery {
   const status = tileStatus(learn, course.id, tile.id)
   if (status !== 'done') return { status, mastery: 0, due: false }
-  // Schwerere Fragen zählen mit, sobald sie einmal beantwortet sind (und zur gewählten Stufe gehören)
-  const cards = levelQuestions(course.id, tile, learn)
+  // Schwerere Fragen zählen mit, sobald sie einmal beantwortet sind
+  const cards = learnableQuestions(course.id, tile, learn)
     .map(({ step }) => learn.cards[cardKey(course.id, tile.id, step)])
     .filter((card): card is CardState => card !== undefined)
   if (cards.length === 0) return { status, mastery: UNTESTED, due: false }
@@ -63,4 +63,46 @@ export const LEVEL_LABEL: Record<MasteryLevel, string> = {
 export function courseMastery(course: Course, learn: LearnState, now: number): number {
   if (course.tiles.length === 0) return 0
   return course.tiles.reduce((sum, tile) => sum + tileMastery(course, tile, learn, now).mastery, 0) / course.tiles.length
+}
+
+// ---------------------------------------------------------------------------
+// Schwierigkeit wächst mit dem Können (seit 25.12.2026)
+
+/**
+ * Ab welcher Beherrschung einer Kachel schwerere Fragen dazukommen.
+ * Anwenden ab „Gefestigt“ (nach etwa ein bis zwei richtigen Wiederholungen),
+ * Experte ab 0,5 (das Wissen hält gut drei Monate). „Sitzt langfristig“ (0,7)
+ * wäre für Experte zu spät: Das erreicht man erst nach Monaten.
+ */
+export const UNLOCK = { apply: LEVELS.solid, expert: 0.5 } as const
+
+/** Bis zu welcher Stufe die schweren Fragen einer Kachel gerade freigeschaltet sind */
+export function unlockedLevel(course: Pick<Course, 'id'>, tile: Tile, learn: LearnState): Level {
+  // Die Beherrschung hängt nicht vom Zeitpunkt ab, nur „due“ – deshalb reicht 0
+  const { status, mastery } = tileMastery(course, tile, learn, 0)
+  if (status !== 'done') return 1
+  return mastery >= UNLOCK.expert ? 3 : mastery >= UNLOCK.apply ? 2 : 1
+}
+
+/**
+ * Schwerere Fragen, die freigeschaltet sind und noch nie drankamen. Sitzt eine
+ * Kachel nach Fehlern wieder schwächer, kommen dort vorerst keine neuen dazu.
+ */
+export function newAdvanced(course: Course, learn: LearnState): { tile: Tile; step: QuestionStep; index: number }[] {
+  return course.tiles.flatMap((tile) => {
+    const level = unlockedLevel(course, tile, learn)
+    if (level === 1) return []
+    return advancedQuestions(tile, level)
+      .filter(({ step }) => !learn.cards[cardKey(course.id, tile.id, step)])
+      .map((question) => ({ tile, ...question }))
+  })
+}
+
+/** Fragen einer Kachel für eine Prüfung: die normalen, die schon beantworteten schweren und die freigeschalteten */
+export function examQuestions(course: Course, tile: Tile, learn: LearnState): { step: QuestionStep; index: number }[] {
+  const level = unlockedLevel(course, tile, learn)
+  const known = learnableQuestions(course.id, tile, learn)
+  const seen = new Set(known.map(({ index }) => index))
+  const unlocked = level === 1 ? [] : advancedQuestions(tile, level).filter(({ index }) => !seen.has(index))
+  return [...known, ...unlocked]
 }

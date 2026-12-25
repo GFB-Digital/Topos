@@ -1,7 +1,7 @@
 // Gespeicherte oder aus einer Sicherung gelesene Daten prüfen, bevor die App
 // damit arbeitet. Unbekanntes fällt auf den Standard zurück. Reine Funktionen.
 
-import { DEFAULT_SETTINGS, type ExamResult, type LearnState, type Level, type Settings } from './types.ts'
+import { DEFAULT_SETTINGS, type ExamResult, type LearnState, type Settings } from './types.ts'
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -40,11 +40,6 @@ export function sanitizeLearn(stored: unknown): LearnState | null {
     }
   }
 
-  const levels: Record<string, Level> = {}
-  for (const [courseId, level] of Object.entries(record<unknown>(stored.levels))) {
-    if (level === 2 || level === 3) levels[courseId] = level
-  }
-
   const paused = Array.isArray(stored.paused)
     ? [...new Set(stored.paused.filter((id): id is string => typeof id === 'string' && id !== ''))]
     : []
@@ -61,7 +56,6 @@ export function sanitizeLearn(stored: unknown): LearnState | null {
     lastCourseId: typeof stored.lastCourseId === 'string' ? stored.lastCourseId : undefined,
     examDates,
     exams,
-    levels,
     paused,
   }
 }

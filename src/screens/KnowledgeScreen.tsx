@@ -1,15 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Icon } from '../components/Icon.tsx'
-import { LevelControl } from '../components/LevelControl.tsx'
 import { IconButton, TopBar } from '../components/TopBar.tsx'
 import { courseColor } from '../lib/colors.ts'
 import {
   cardKey,
-  chosenLevel,
   courseStats,
   formatStudyTime,
-  levelChoosable,
-  levelQuestions,
+  hasAdvanced,
+  learnableQuestions,
   plural,
   questionText,
   stripMarkup,
@@ -45,7 +43,7 @@ export function KnowledgeScreen({ nav, section }: { nav: Navigation; section?: '
   for (const course of courses) {
     for (const tile of course.tiles) {
       if (tileStatus(learn, course.id, tile.id) !== 'done') continue
-      const dots = levelQuestions(course.id, tile, learn)
+      const dots = learnableQuestions(course.id, tile, learn)
         .map(({ step }) => learn.cards[cardKey(course.id, tile.id, step)])
         .filter((card) => card !== undefined)
         .map((card) => !isAtRisk(card, now))
@@ -57,7 +55,7 @@ export function KnowledgeScreen({ nav, section }: { nav: Navigation; section?: '
   const due = dueCards(courses, learn, now).length
   const forecast = dueForecast(courses, learn, now)
   const hard = hardCards(courses, learn)
-  const withLevels = courses.filter((course) => levelChoosable(course, learn))
+  const anyAdvanced = courses.some((course) => hasAdvanced(course))
   const fresh = newAdvancedCount(courses, learn)
 
   // ---- Kurse mit Fortschritt ----
@@ -134,20 +132,8 @@ export function KnowledgeScreen({ nav, section }: { nav: Navigation; section?: '
               </button>
               <p className="muted small">
                 Ist etwas fällig, kommen zuerst nur die fälligen Fragen. Danach kannst du so oft stärken, wie du möchtest.
+                {anyAdvanced && ' Sitzt eine Kachel gut, kommen nach und nach schwerere Fragen dazu: ab „Gefestigt“ zum Anwenden, später für Experten.'}
               </p>
-              {withLevels.length > 0 && (
-                <div className="kb-levels">
-                  <h3 className="kb-sub">Schwierigkeit</h3>
-                  {withLevels.map((course) => (
-                    <div key={course.id} className="kb-level" style={{ '--course': courseColor(course) } as CSSProperties}>
-                      <span className="kb-level-title">
-                        {course.emoji ?? '📘'} {course.title}
-                      </span>
-                      <LevelControl courseId={course.id} courseTitle={course.title} level={chosenLevel(learn, course.id)} />
-                    </div>
-                  ))}
-                </div>
-              )}
               <dl className="kb-forecast" aria-label="Anstehende Wiederholungen">
                 <div>
                   <dt>Heute</dt>

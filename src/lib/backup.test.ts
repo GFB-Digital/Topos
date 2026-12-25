@@ -25,7 +25,6 @@ function sampleLearn(): LearnState {
     lastCourseId: course.id,
     examDates: { [course.id]: '2027-02-10' },
     exams: { [course.id]: { at: 5, correct: 16, total: 20 } },
-    levels: { [course.id]: 3 },
     paused: [course.id],
   }
 }
@@ -109,7 +108,8 @@ describe('Sicherung', () => {
     assert.equal('map3d' in outcome.backup.settings, false)
     assert.deepEqual(outcome.backup.learn.examDates, { a: '2027-02-10' })
     assert.deepEqual(outcome.backup.learn.exams, { a: { at: 1, correct: 2, total: 3 } })
-    assert.deepEqual(outcome.backup.learn.levels, { a: 2 })
+    // alte Stufenwahl (bis 25.12.2026) wird verworfen, die Schwierigkeit wächst jetzt je Kachel
+    assert.equal('levels' in outcome.backup.learn, false)
     assert.deepEqual(outcome.backup.learn.paused, ['a', 'b'])
   })
 })

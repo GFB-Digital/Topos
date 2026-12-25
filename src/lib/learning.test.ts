@@ -9,8 +9,6 @@ import {
   cardKey,
   hasAdvanced,
   isPaused,
-  levelChoosable,
-  newAdvanced,
   tileQuestions,
 } from './model.ts'
 import {
@@ -46,7 +44,8 @@ import {
 } from './smart.ts'
 import { DAY, newCard } from './srs.ts'
 import { addDays, currentStreak, dayKey, hasStamp, monthGrid, totalStamps, weekKeys } from './streak.ts'
-import { EMPTY_LEARN, isQuestion, type Course, type LearnState, type Level } from './types.ts'
+import { EMPTY_LEARN, isQuestion, type Course, type LearnState } from './types.ts'
+import { newAdvanced, UNLOCK, unlockedLevel } from './mastery.ts'
 
 const T0 = new Date(2026, 10, 12, 9).getTime() // Do, 12.11.2026
 const fixed = () => 0.42
@@ -377,6 +376,7 @@ describe('Prüfung', () => {
 })
 
 describe('Schwierigkeitsstufen', () => {
+  // Die Schwierigkeit wächst je Kachel mit dem Können: Anwenden ab „Gefestigt“, Experte ab UNLOCK.expert
   const course: Course = {
     ...SAMPLE_COURSE,
     id: 'stufen-test',
@@ -390,37 +390,53 @@ describe('Schwierigkeitsstufen', () => {
   }
   const courses = [course]
   const T = T0 + 60_000
+  /** Stabilität in Tagen: 3 = frisch gelernt, 15 = gefestigt, 60 = reif für Experte */
+  const FRESH = 3
+  const SOLID = 15
+  const EXPERT = 60
 
-  /** Kacheln bis `count` gelernt (Grundfragen mit Gedächtnis-Stand), optional mit Stufe */
-  function learned(count = course.tiles.length, level?: Level): LearnState {
+  /** Kacheln bis `count` gelernt; `s` gibt je Kachel die Stabilität ihrer Grundfragen */
+  function learned(count = course.tiles.length, s: number | ((i: number) => number) = FRESH): LearnState {
     const cards: LearnState['cards'] = {}
     const tiles: LearnState['tiles'][string] = {}
-    for (const tile of course.tiles.slice(0, count)) {
+    course.tiles.slice(0, count).forEach((tile, i) => {
       tiles[tile.id] = { status: 'done', startedAt: T0, completedAt: T0 }
-      for (const { step } of tileQuestions(tile)) cards[cardKey(course.id, tile.id, step)] = newCard(true, T0)
-    }
-    return { ...EMPTY_LEARN, cards, tiles: { [course.id]: tiles }, levels: level ? { [course.id]: level } : {} }
+      const stability = typeof s === 'function' ? s(i) : s
+      for (const { step } of tileQuestions(tile)) cards[cardKey(course.id, tile.id, step)] = { ...newCard(true, T0), s: stability }
+    })
+    return { ...EMPTY_LEARN, cards, tiles: { [course.id]: tiles } }
   }
   const isAdvanced = (ref: { tileId: string; step: number }) =>
     ref.step >= course.tiles.find((tile) => tile.id === ref.tileId)!.steps.length
 
-  it('schaltet die Leiste erst frei, wenn alle Kacheln fertig sind', () => {
+  it('ordnet die Stabilitäten der Tests den richtigen Stufen zu', () => {
     assert.ok(hasAdvanced(course))
     assert.equal(hasAdvanced(SAMPLE_COURSE), false)
-    assert.equal(levelChoosable(course, learned(2)), false)
-    assert.equal(levelChoosable(course, learned()), true)
-    assert.equal(levelChoosable(SAMPLE_COURSE, learned()), false)
+    assert.ok(UNLOCK.apply < UNLOCK.expert)
+    const tile = course.tiles[0]
+    assert.equal(unlockedLevel(course, tile, learned(1, FRESH)), 1)
+    assert.equal(unlockedLevel(course, tile, learned(1, SOLID)), 2)
+    assert.equal(unlockedLevel(course, tile, learned(1, EXPERT)), 3)
+    // nicht gelernt: nichts frei
+    assert.equal(unlockedLevel(course, course.tiles[2], learned(1, EXPERT)), 1)
   })
 
-  it('bringt auf „Grundlagen“ keine schwereren Fragen', () => {
+  it('bringt frisch gelernten Kacheln keine schwereren Fragen', () => {
     assert.equal(newAdvanced(course, learned()).length, 0)
     assert.ok(!pickForReview(courses, learned(), T, 50).some(isAdvanced))
   })
 
-  it('mischt auf „Anwenden“ neue Fragen der Stufe 2 ein, etwa ein Drittel der Runde', () => {
-    const learn = learned(course.tiles.length, 2)
-    assert.equal(newAdvanced(course, learn).length, course.tiles.length)
-    assert.equal(newAdvancedCount(courses, learn, course.id), course.tiles.length)
+  it('schaltet „Anwenden“ je Kachel frei, auch wenn der Kurs noch nicht fertig ist', () => {
+    // nur Kachel 1 gefestigt, Kachel 2 frisch, Kachel 3 noch gar nicht gelernt
+    const learn = learned(2, (i) => (i === 0 ? SOLID : FRESH))
+    const fresh = newAdvanced(course, learn)
+    assert.deepEqual(fresh.map(({ tile, step }) => [tile.id, step.level]), [[course.tiles[0].id, 2]])
+    assert.equal(newAdvancedCount(courses, learn, course.id), 1)
+    assert.ok(pickForReview(courses, learn, T, 6, undefined, fixed).filter(isAdvanced).length === 1)
+  })
+
+  it('mischt neue schwere Fragen ein, etwa ein Drittel der Runde, die einfachen bleiben', () => {
+    const learn = learned(course.tiles.length, SOLID)
     const round = pickForReview(courses, learn, T, 6, undefined, fixed)
     assert.equal(round.length, 6)
     const fresh = round.filter(isAdvanced)
@@ -428,34 +444,37 @@ describe('Schwierigkeitsstufen', () => {
     for (const ref of fresh) assert.equal(lookupQuestion(courses, ref)!.step.level, 2)
   })
 
-  it('nimmt auf „Experte“ beide Stufen, zuerst die neuen der Stufe 2', () => {
-    const learn = learned(course.tiles.length, 3)
+  it('nimmt bei gut sitzenden Kacheln auch „Experte“, zuerst die neuen der Stufe 2', () => {
+    const learn = learned(course.tiles.length, EXPERT)
     assert.equal(newAdvanced(course, learn).length, 2 * course.tiles.length)
     const fresh = pickForReview(courses, learn, T, 9, undefined, fixed).filter(isAdvanced)
     assert.deepEqual(fresh.map((ref) => lookupQuestion(courses, ref)!.step.level), [2, 2, 2])
   })
 
   it('bringt in einer fälligen Runde keine neuen Fragen', () => {
-    const learn = learned(course.tiles.length, 3)
-    const later = T0 + 30 * DAY
+    const learn = learned(course.tiles.length, EXPERT)
+    const later = T0 + 100 * DAY
     assert.ok(dueCards(courses, learn, later).length > 0)
     assert.ok(!pickForReview(courses, learn, later, 50).some(isAdvanced))
   })
 
-  it('wiederholt beantwortete schwere Fragen wie alle anderen, passend zur gewählten Stufe', () => {
+  it('behält beantwortete schwere Fragen, bremst nach Fehlern aber neue', () => {
     const tile = course.tiles[0]
     const [{ step, index }] = advancedQuestions(tile)
     const key = cardKey(course.id, tile.id, step)
-    const learn = { ...learned(course.tiles.length, 2), cards: { ...learned().cards, [key]: newCard(true, T0) } }
+    const base = learned(course.tiles.length, SOLID)
+    const learn = { ...base, cards: { ...base.cards, [key]: newCard(true, T0) } }
     assert.ok(learnedCards(courses, learn).some((ref) => ref.key === key))
     assert.equal(newAdvanced(course, learn).length, course.tiles.length - 1)
-    // zurück auf „Grundlagen“: die schwere Frage ruht
-    assert.ok(!learnedCards(courses, { ...learn, levels: {} }).some((ref) => ref.key === key))
-    // neue Kachel im Kurs: Stufe bleibt, Beantwortetes bleibt, aber nichts Neues kommt dazu
+    // Kachel 1 sitzt nach Fehlern nur noch schwach: keine neuen schweren dort, die beantwortete bleibt
+    const weak = { ...learn, cards: { ...learn.cards } }
+    for (const { step: basic } of tileQuestions(tile)) weak.cards[cardKey(course.id, tile.id, basic)] = { ...newCard(false, T0), s: 0.5 }
+    assert.equal(unlockedLevel(course, tile, weak), 1)
+    assert.ok(learnedCards(courses, weak).some((ref) => ref.key === key))
+    assert.ok(!newAdvanced(course, weak).some((entry) => entry.tile.id === tile.id))
+    // neue Kachel im Kurs bremst nichts
     const grown = { ...course, tiles: [...course.tiles, { id: 'neu', title: 'Neu', steps: [{ type: 'text' as const, text: 'Neu.' }] }] }
-    assert.ok(learnedCards([grown], learn).some((ref) => ref.key === key))
-    assert.equal(newAdvanced(grown, learn).length, 0)
-    assert.equal(levelChoosable(grown, learn), true)
+    assert.equal(newAdvanced(grown, learn).length, course.tiles.length - 1)
     // die Sitzung findet die Frage über ihre Nummer hinter den Schritten
     assert.equal(index, tile.steps.length)
     assert.equal(lookupQuestion(courses, { courseId: course.id, tileId: tile.id, step: index })!.key, key)
@@ -468,26 +487,25 @@ describe('Schwierigkeitsstufen', () => {
     assert.equal(addedQuestions(learned(), course.id, tile), 0)
   })
 
-  it('nimmt die schweren Fragen der gewählten Stufe in die Prüfung', () => {
+  it('nimmt die freigeschalteten schweren Fragen in die Prüfung', () => {
     const basic = course.tiles.reduce((sum, tile) => sum + tileQuestions(tile).length, 0)
     assert.equal(pickForExam(course, 100, fixed).length, basic)
     assert.equal(pickForExam(course, 100, fixed, learned()).length, basic)
-    assert.equal(pickForExam(course, 100, fixed, learned(course.tiles.length, 3)).length, basic + 2 * course.tiles.length)
+    assert.equal(pickForExam(course, 100, fixed, learned(course.tiles.length, SOLID)).length, basic + course.tiles.length)
+    assert.equal(pickForExam(course, 100, fixed, learned(course.tiles.length, EXPERT)).length, basic + 2 * course.tiles.length)
   })
-  it('stärkt eine einzelne Kachel: alle ihre Fragen, dazu neue schwere dieser Kachel', () => {
+
+  it('stärkt eine einzelne Kachel: alle ihre Fragen, dazu neue freigeschaltete schwere', () => {
     const tile = course.tiles[1]
     const basic = tileQuestions(tile).length
     const only = (refs: { tileId: string }[]) => refs.every((ref) => ref.tileId === tile.id)
-    // Grundlagen: genau die Grundfragen der Kachel
     const plain = pickForTile(course, tile, learned(), fixed)
     assert.equal(plain.length, basic)
     assert.ok(only(plain) && !plain.some(isAdvanced))
-    // Experte: dazu die beiden neuen schweren Fragen, Stufe 2 zuerst
-    const expert = pickForTile(course, tile, learned(course.tiles.length, 3), fixed)
+    const expert = pickForTile(course, tile, learned(course.tiles.length, EXPERT), fixed)
     assert.equal(expert.length, basic + 2)
     assert.ok(only(expert))
     assert.deepEqual(expert.slice(basic).map((ref) => lookupQuestion(courses, ref)!.step.level), [2, 3])
-    // nicht gelernte Kachel: nichts
     assert.equal(pickForTile(course, course.tiles[2], learned(2), fixed).length, 0)
   })
 })
