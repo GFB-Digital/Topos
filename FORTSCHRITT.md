@@ -10,7 +10,7 @@ Aktueller Stand, Regeln für die Arbeit, nächste Schritte. Wird nach jeder Phas
 - **Schwierigkeit wächst mit dem Können** (statt Leiste): je Kachel Anwenden ab „Gefestigt“, Experte ab Beherrschung 0,5; im Kursblatt steht die Stufe an der Kachel (ENTSCHEIDUNGEN.md). Tests: 252.
 - **Kurs pausieren** fertig (Kursblatt, unten „Pause“): grau auf der Karte, nicht in „Schlau lernen“ und im allgemeinen „Wissen stärken“ (ENTSCHEIDUNGEN.md).
 - „Klausurreif ohne Probeklausur“ (PLAN.md): S1 bis S3 fertig (`imageAfter`, `pickForTile`, `answerImage`), Fertigungstechnik mit 121 Fragen im Klausurstil (`kurse/klausur/ft-*.json`, Analyse `kurse/klausur/fertigungstechnik.md`). **R2 fertig:** Fertigungstechnik hat 208 schwere Fragen (`kurse/schwer/ft-*.json`).
-- **ABWL aus Moodle-Fragen:** Themenblock 1b fertig (12 neue Fragen, 4 Varianten, Kachel v1-7 Operatoren). Studienkurse: Konstruktion 32 Kacheln, 168 Fragen und 110 schwere; Fertigungstechnik 60 Kacheln, 390 Fragen und 208 schwere; ABWL 38 Kacheln, 133 Fragen.
+- **ABWL:** Themenblock 1b aus Moodle-Fragen fertig (Kachel v1-7 Operatoren). **Phase J für ABWL fertig:** die 27 alten Kacheln (TB 1 bis 3) ausgebaut, knapp erklärt, 59 neue Fragen. Studienkurse: Konstruktion 32 Kacheln, 168 Fragen und 110 schwere; Fertigungstechnik 60 Kacheln, 390 Fragen und 208 schwere; ABWL 38 Kacheln, 192 Fragen. `.bin` 11,1 MB.
 
 ## Regeln für die Arbeit
 - **Lernstand** hängt am Text der Hauptfrage (`cardKey` in model.ts): Kurs-/Kachel-IDs und Fragetexte nie ändern; Antworten, Erklärungen, Seiten und Varianten dürfen sich ändern. Kachel-Umzüge in `MOVED_TILES` (moves.ts) eintragen.
@@ -26,7 +26,7 @@ Aktueller Stand, Regeln für die Arbeit, nächste Schritte. Wird nach jeder Phas
 ## Als Nächstes
 - ABWL weitere Themenblöcke, sobald der Nutzer die Moodle-Screenshots liefert (Vorgehen im Archiv „ABWL Themenblock 1b“). S5 ABWL, sobald der Nutzer die Klausurunterlagen herausgesucht hat (Vorgehen wie Fertigungstechnik: Klausuranalyse, Auftrag im Scratchpad `auftrag-klausur.md`, zwei Agenten mit Gegenprüfung, `alle-klausur.mjs` im Browser). Dann R3 bis R5 wie R1 und R2 (Auftrag im Scratchpad `auftrag-schwer-ft.md`).
 - Offen in Fertigungstechnik: Wälzprofilieren (Einordnung nach DIN 8580 nicht belegt), Gasdruckbehälter (Fehler in der Zeichnung finden), Labor 3 außer Turbinenscheibe (keine Musterlösungen). Handformen: Kachel und Fragen sagen „Dauermodell“, die Beispielzeile der Probeklausur „verlorene Modelle“.
-- Unbearbeitet: Webdesign 09 bis 11 und Labor 9 (ausgelesen in `kurse/extrakt/`), Hausarbeit Webdesign, Ordner Projektmanagement, Phase J für die 27 alten ABWL-Kacheln und die eingebauten Kurse.
+- Unbearbeitet: Webdesign 09 bis 11 und Labor 9 (ausgelesen in `kurse/extrakt/`), Hausarbeit Webdesign, Ordner Projektmanagement, Phase J für die eingebauten Kurse.
 - Auf dem iPhone testen (nie geprüft): neue Fragetypen (Zahlentastatur mit ±, Regler, Paare, Fallstudie), Leiste Schwierigkeit, Bild-Großansicht, Zwei-Finger-Gesten und Tempo der Karte, Wischen, Teilen-Menü der Sicherung, Datumsfeld, Dauer beim Freischalten.
 - Beobachten: passen die Varianten fachlich; Größe der `.bin` (nächster Hebel: 900 px Bildbreite).
 - Bekannt: In der Gesamtübersicht auf dem Handy ist der Name des Beispielkurses bis zum Hineinzoomen ausgeblendet.
